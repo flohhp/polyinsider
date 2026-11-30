@@ -41,7 +41,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - ✅ Feuilles de route créées (cette version + `ROADMAP.md`) et règles de mise à jour partagées.
 - ✅ Projet rangé en dossiers (`data/raw`, `data/processed`, `notebooks/`, `src/`, `tests/`, `reports/`) ; les données et les secrets sont exclus de GitHub.
 - ⏳ Créer les sous-agents `codeur` et `relecteur`.
-- 🔄 Premier envoi sur GitHub (dépôt privé) : le premier enregistrement Git (commit) est fait, reste à créer le dépôt GitHub.
+- ✅ Premier envoi sur GitHub : dépôt privé https://github.com/flohhp/polyinsider
 - ⏳ Petit module pour interroger l'API (avec mémoire cache et gestion des limites).
 
 ### P1 — Reproduire la recherche (priorité actuelle)
@@ -107,6 +107,8 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - Jamais de clé privée dans le code ni sur GitHub.
 
 ## Journal
+
+- **30 nov. 2026** — Projet envoyé sur GitHub (dépôt privé `polyinsider`). Temps estimé pour lancer le calcul Mitts & Ofir sur toute la base avec le ThinkPad : entre 20 min et 1 h 15, probablement autour de 30 min. Pas encore lancé.
 
 - **30 nov. 2026** — Le code est rangé dans le dossier prévu, renommé `src/polyinsider/` : le nom `polymarket` était déjà utilisé par la bibliothèque officielle de Polymarket, et Python confondait les deux. 9 tests automatiques vérifient les calculs sur un petit exemple fait à la main. Premier enregistrement Git du projet.
 

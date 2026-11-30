@@ -85,7 +85,7 @@ Documentation Polymarket complète (index pour LLM) : `https://docs.polymarket.c
 - `P0.4` [FAIT] Accès aux API Polymarket vérifié via VPN US (routes `/v2/...` OK). Sans VPN depuis la France : bloqué.
 - `P0.5` [FAIT] Arborescence créée : `data/raw/`, `data/processed/`, `notebooks/`, `src/polyinsider/`, `tests/`, `reports/` (fichiers `.gitkeep` pour que Git suive les dossiers vides). `data/` et `.env` ajoutés au `.gitignore`. 2026-11-30.
 - `P0.6` [A FAIRE] Créer les sous-agents `.claude/agents/codeur.md` (sonnet/medium) et `.claude/agents/relecteur.md` (opus/high). Voir le guide dans `Aide et explications/`.
-- `P0.7` [EN COURS] Premier commit Git (fait le 2026-11-30 ; reste le dépôt GitHub) + dépôt GitHub (privé).
+- `P0.7` [FAIT] Premier commit Git + dépôt GitHub privé `https://github.com/flohhp/polyinsider` (branche `main`). 2026-11-30. + dépôt GitHub (privé).
 - `P0.8` [A FAIRE] Module `src/polyinsider/api.py` : client Data API v2 minimal avec cache disque, gestion `429`, pagination par curseur. Test : récupérer `/v2/status` et `/v2/biggest-winners`.
 
 ### P1 — Reproduire la littérature (court terme, priorité actuelle)
@@ -165,6 +165,8 @@ Format : `Qn` [OUVERTE | TRAITEE | NON APPLICABLE] — description — phase con
 ---
 
 ## 6. Journal (ajouter en haut, format `AAAA-MM-JJ — [ID] — fait / résultat`)
+
+- 2026-11-30 — P0.7 — Dépôt GitHub privé créé (`flohhp/polyinsider`), branche renommée `master` → `main`. `gh` installé (winget). Estimation du calcul complet P1.4 sur le ThinkPad (i5-6200U, 8 Go, SSD) : étape 1 ≈ 6–10 min (1,9 M lignes/s mesurées), étape 3 ≈ 10–60 min (débordement disque probable) → 20 min à 1 h 15 au total ; ~270 M aggregate fills (28,9 % des lignes). Calcul complet pas encore lancé (choix de l'utilisateur).
 
 - 2026-11-30 — P1.4 / P0.7 — Code déplacé dans `src/polyinsider/signals/mitts_ofir.py` (le fichier `from iran to taylor recode` n'existe plus). Paquet renommé `polymarket` → `polyinsider` (conflit avec le paquet `polymarket` du SDK `polymarket-client`, qui masquait le nôtre). `pytest` ajouté en dépendance dev ; 9 tests sur un mini-jeu de données calculé à la main. Premier commit Git.
 
