@@ -31,6 +31,46 @@ from pathlib import Path
 
 import duckdb
 
+# ###########################################################################
+#
+#   >>> CHOIX DU MODÈLE : C'EST ICI QU'ON PASSE D'UN MODÈLE À L'AUTRE <<<
+#
+#   MODELE = "notre_choix"  (par défaut, modèle de travail du projet)
+#       - une paire = (wallet, marché) : les achats OUI et NON d'un même wallet
+#         dans un même marché sont additionnés ;
+#       - les z-scores négatifs sont gardés tels quels dans le score.
+#
+#   MODELE = "article"  (UNIQUEMENT pour vérifier que notre code reproduit l'article)
+#       - une paire = (wallet, marché, token d'issue) : OUI et NON comptent comme
+#         deux « marchés » distincts. Non écrit dans l'article, mais déduit de sa
+#         Table 2 (p.67) : ses n°2, 3, 4 et 6 correspondent au dollar près à nos
+#         chiffres séparés par token ;
+#       - les z-scores négatifs sont ramenés à 0 dans le score. Non écrit non plus,
+#         mais le score minimum publié vaut exactement 40,0 (p.66) = 20 x 2.
+#
+#   Pourquoi revenir ensuite à "notre_choix" : un wallet qui achète OUI et NON
+#   (teneur de marché, arbitragiste) apparaît dans le modèle "article" comme deux
+#   paris très directionnels, dont un « gagnant suspect » ; et ramener un z de profit
+#   négatif à 0 remonte les gros perdants dans le classement.
+#
+#   On peut aussi choisir sans modifier ce fichier :
+#       uv run python -m polyinsider.signals.mitts_ofir --modele article
+#
+# ###########################################################################
+
+MODELE = "notre_choix"
+
+MODELES = {
+    "notre_choix": {"unite_par_token": False, "ecreter_z_negatifs": False},
+    "article":     {"unite_par_token": True,  "ecreter_z_negatifs": True},
+}
+
+
+def option(nom: str) -> bool:
+    """Valeur d'une option du modèle choisi (lue au moment de l'appel)."""
+    return MODELES[MODELE][nom]
+
+
 # ---------------------------------------------------------------------------
 # 1. Paramètres (tous issus de l'article, sauf mention contraire)
 # ---------------------------------------------------------------------------
@@ -66,11 +106,6 @@ POIDS = {
 #   "coherente" : S = 25 z_cross + 20 z_within + 30 z_profit + 15 late + 10 dir
 #   "litterale" : S = ... + 15 (late x 100) + 10 (dir x 100)   (formule de la note 355 prise au pied de la lettre)
 ECHELLE_FRACTIONS = "coherente"
-
-# Ramener les z-scores négatifs à 0 dans le score ? NON écrit dans l'article, mais le
-# score minimum publié vaut exactement 40,0 (p.66) = 20 x 2 : c'est ce qu'on obtient si
-# z_bet_within vaut juste 2 et que les autres termes sont ramenés à 0. Désactivé par défaut.
-ECRETER_Z_NEGATIFS = False
 
 # Population de référence des z-scores transversaux (point incertain, voir calculer_signaux()).
 #   "paires_500"     : uniquement les wallets ayant acheté >= 500 $ dans le marché
@@ -169,23 +204,34 @@ def charger_resolutions(con, markets: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def agreger_paires(con, fills: Path) -> None:
-    """Table `paires` : une ligne par (wallet, marché) avec tout ce qu'il faut pour les signaux.
+    """Table `paires` : une ligne par paire avec tout ce qu'il faut pour les signaux.
 
-    - achat_usd   : USDC dépensés en achats (token1 + token2) = V_wallet (p.62)
+    La colonne `issue` dépend du MODELE (voir l'encadré en haut du fichier) :
+      - "notre_choix" : issue = 'toutes'            -> paire = (wallet, marché)
+      - "article"     : issue = 'token1' / 'token2' -> paire = (wallet, marché, token)
+    Dans tout le reste du code, un « marché » est identifié par (condition_id, issue).
+
+    - achat_usd   : USDC dépensés en achats = V_wallet (p.62)
     - vente_usd   : USDC reçus en ventes
     - achat_tardif_usd : achats dans les 48 h précédant le DERNIER trade du marché (p.63)
     - cash, net_token1, net_token2 : pour le profit à la résolution
     """
     fenetre_s = FENETRE_TARDIVE_H * 3600
+    issue = "cote" if option("unite_par_token") else "'toutes'"
     con.sql(f"""
         CREATE OR REPLACE TEMP TABLE paires AS
         WITH f AS (
-            SELECT *, max(ts) OVER (PARTITION BY condition_id) AS dernier_trade_marche
+            SELECT *, {issue} AS issue
             FROM read_parquet('{fills.as_posix()}')
+        ),
+        f2 AS (
+            SELECT *, max(ts) OVER (PARTITION BY condition_id, issue) AS dernier_trade_marche
+            FROM f
         )
         SELECT
             wallet,
             condition_id,
+            issue,
             sum(CASE WHEN direction = 'BUY'  THEN usd_amount ELSE 0 END) AS achat_usd,
             sum(CASE WHEN direction = 'SELL' THEN usd_amount ELSE 0 END) AS vente_usd,
             sum(CASE WHEN direction = 'BUY' AND ts >= dernier_trade_marche - {fenetre_s}
@@ -194,8 +240,8 @@ def agreger_paires(con, fills: Path) -> None:
             sum(CASE WHEN cote = 'token1' THEN (CASE WHEN direction = 'BUY' THEN token_amount ELSE -token_amount END) ELSE 0 END) AS net_token1,
             sum(CASE WHEN cote = 'token2' THEN (CASE WHEN direction = 'BUY' THEN token_amount ELSE -token_amount END) ELSE 0 END) AS net_token2,
             count(*) AS nb_ordres
-        FROM f
-        GROUP BY wallet, condition_id
+        FROM f2
+        GROUP BY wallet, condition_id, issue
     """)
 
 
@@ -207,11 +253,11 @@ def appliquer_filtres(con) -> None:
     """Table `paires_filtrees` : volume marché >= 10 000 $, >= 3 acheteurs, achat wallet >= 500 $."""
     con.sql(f"""
         CREATE OR REPLACE TEMP TABLE marches_retenus AS
-        SELECT condition_id,
+        SELECT condition_id, issue,
                sum(achat_usd)                              AS volume_achat_marche,
                count(*) FILTER (WHERE achat_usd > 0)       AS nb_acheteurs
         FROM paires
-        GROUP BY condition_id
+        GROUP BY condition_id, issue
         HAVING sum(achat_usd) >= {VOLUME_MARCHE_MIN}
            AND count(*) FILTER (WHERE achat_usd > 0) >= {NB_ACHETEURS_MIN}
     """)
@@ -221,7 +267,7 @@ def appliquer_filtres(con) -> None:
                p.cash + p.net_token1 * r.paiement_token1 + p.net_token2 * r.paiement_token2 AS profit,
                r.condition_id IS NOT NULL AS marche_resolu
         FROM paires p
-        JOIN marches_retenus m USING (condition_id)
+        JOIN marches_retenus m USING (condition_id, issue)
         LEFT JOIN resolutions r USING (condition_id)
         WHERE p.achat_usd >= {ACHAT_WALLET_MIN}
     """)
@@ -246,18 +292,18 @@ def calculer_signaux(con) -> None:
     else:  # tous les wallets acheteurs des marchés retenus
         ref_cross = """(SELECT p.*, p.cash + p.net_token1 * r.paiement_token1
                                        + p.net_token2 * r.paiement_token2 AS profit
-                        FROM paires p JOIN marches_retenus USING (condition_id)
+                        FROM paires p JOIN marches_retenus USING (condition_id, issue)
                         LEFT JOIN resolutions r USING (condition_id)
                         WHERE p.achat_usd > 0)"""
 
     con.sql(f"""
         CREATE OR REPLACE TEMP TABLE signaux AS
         WITH stats_marche AS (
-            SELECT condition_id,
+            SELECT condition_id, issue,
                    avg(achat_usd)         AS mu_bet,  stddev_samp(achat_usd) AS sd_bet,
                    avg(profit)            AS mu_profit, stddev_samp(profit)  AS sd_profit
             FROM {ref_cross}
-            GROUP BY condition_id
+            GROUP BY condition_id, issue
         ),
         stats_wallet AS (
             SELECT wallet, count(*) AS nb_marches_wallet,
@@ -266,7 +312,7 @@ def calculer_signaux(con) -> None:
             GROUP BY wallet
         )
         SELECT
-            p.wallet, p.condition_id,
+            p.wallet, p.condition_id, p.issue,
             p.achat_usd, p.vente_usd, p.profit, p.marche_resolu, p.nb_ordres,
             p.volume_achat_marche, p.nb_acheteurs, w.nb_marches_wallet,
             (p.achat_usd - s.mu_bet) / nullif(s.sd_bet, 0)                AS z_bet_cross,
@@ -277,7 +323,7 @@ def calculer_signaux(con) -> None:
             p.achat_tardif_usd / p.achat_usd                              AS late_buy_fraction,
             p.achat_usd / (p.achat_usd + p.vente_usd)                     AS directional_score
         FROM paires_filtrees p
-        JOIN stats_marche s USING (condition_id)
+        JOIN stats_marche s USING (condition_id, issue)
         JOIN stats_wallet w USING (wallet)
     """)
 
@@ -295,10 +341,11 @@ def score_composite(con):
     99e centile 368,5, min 40,0 ; p.66). La lecture cohérente est que les poids de
     ces deux termes s'appliquent en pourcentage (0,15 x late x 100 = 15 x late).
     z_profit_cross manquant (marché non résolu) compte pour 0 dans le score.
+    En MODELE "article", les trois z-scores négatifs sont ramenés à 0 (voir l'encadré).
     """
     k = 1 if ECHELLE_FRACTIONS == "coherente" else 100
     w = POIDS
-    z = (lambda c: f"greatest({c}, 0)") if ECRETER_Z_NEGATIFS else (lambda c: c)
+    z = (lambda c: f"greatest({c}, 0)") if option("ecreter_z_negatifs") else (lambda c: c)
     return con.sql(f"""
         SELECT *,
               {w['z_bet_cross']}       * {z('z_bet_cross')}
@@ -318,10 +365,10 @@ def score_composite(con):
 
 def afficher_resume(con, resultat: Path, markets: Path = MARKETS_LOCAL) -> None:
     r = f"read_parquet('{resultat.as_posix()}')"
-    print("\n=== Résumé (valeurs de l'article entre crochets, p.62-67) ===")
+    print(f"\n=== Résumé, modèle « {MODELE} » (valeurs de l'article entre crochets, p.62-67) ===")
     print(con.sql(f"""
         SELECT count(*)                         AS nb_paires,       -- [210 718]
-               count(DISTINCT condition_id)     AS nb_marches,      -- [93 050]
+               count(DISTINCT (condition_id, issue)) AS nb_marches, -- [93 050]
                count(DISTINCT wallet)           AS nb_wallets,      -- [49 775]
                avg(marche_resolu::INT)          AS part_resolus,    -- [0.938]
                round(avg(z_bet_cross), 2)       AS moy_z_cross,     -- [2.29]
@@ -337,6 +384,8 @@ def afficher_resume(con, resultat: Path, markets: Path = MARKETS_LOCAL) -> None:
     print("\nTop 20 :")
     print(con.sql(f"""
         SELECT left(wallet, 12) AS wallet, left(m.question, 45) AS marche,
+               CASE issue WHEN 'token1' THEN m.answer1 WHEN 'token2' THEN m.answer2
+                          ELSE 'toutes' END AS issue,
                round(achat_usd) AS achat, round(z_bet_cross, 1) AS z_cross,
                round(profit) AS profit, round(score, 1) AS score
         FROM {r} s LEFT JOIN read_parquet('{markets.as_posix()}') m USING (condition_id)
@@ -354,8 +403,9 @@ def executer_pipeline(con, users: str, markets: Path, sortie: Path) -> Path:
     Les tables intermédiaires (paires, paires_filtrees, signaux…) restent disponibles
     dans `con`, ce qui permet de les inspecter (et de les tester).
     """
-    cache_fills = sortie / "mo_fills_agreges.parquet"
-    resultat = sortie / "mo_paires_suspectes.parquet"
+    cache_fills = sortie / "mo_fills_agreges.parquet"  # commun aux deux modèles
+    resultat = sortie / f"mo_paires_suspectes_{MODELE}.parquet"  # un fichier par modèle
+    print(f"Modèle : « {MODELE} » {MODELES[MODELE]}")
     source = Path(users).as_posix() if Path(users).exists() else users  # chemin local ou URL
     extraire_fills_agreges(con, source, cache_fills)
     print("[2] Résolutions des marchés"); charger_resolutions(con, markets)
@@ -369,12 +419,16 @@ def executer_pipeline(con, users: str, markets: Path, sortie: Path) -> Path:
 
 
 def main() -> None:
+    global MODELE  # permet à --modele de modifier la variable du haut du fichier
     parser = argparse.ArgumentParser(description="Screening Mitts & Ofir (2026)")
     parser.add_argument("--users", default=str(USERS_LOCAL) if USERS_LOCAL.exists() else URL_USERS,
                         help="chemin local ou URL de users.parquet")
     parser.add_argument("--markets", default=str(MARKETS_LOCAL))
     parser.add_argument("--sortie", default=str(DOSSIER_SORTIE), help="dossier des résultats")
+    parser.add_argument("--modele", choices=list(MODELES), default=MODELE,
+                        help="modèle à utiliser (par défaut : la valeur de MODELE en haut du fichier)")
     args = parser.parse_args()
+    MODELE = args.modele  # remplace la valeur de l'encadré pour cette exécution
 
     sortie = Path(args.sortie)
     con = connecter(sortie / "duckdb_tmp")

@@ -53,7 +53,14 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
    - les paris sur les frappes contre l'Iran (juin 2025 et février 2026) ;
    - les portefeuilles Axiom / ZachXBT (février 2026, >1,2 M$).
 4. 🔄 **Recoder en Python** les 5 signaux de Mitts & Ofir et le filtre Orca d'ACDC.
-   - 🔄 Mitts & Ofir : première version rangée dans `src/polyinsider/signals/mitts_ofir.py`, avec des tests automatiques, et testée sur une journée de données. Reste à la lancer sur toute la base (51,5 Go) et à trancher quelques points que l'article laisse flous.
+   - 🔄 Mitts & Ofir : première version rangée dans `src/polyinsider/signals/mitts_ofir.py`, avec des tests automatiques, et testée sur une journée de données. Lancée sur toute la base (39 min) : résultats très proches de l'article. L'article sépare les paris OUI et NON d'un même marché, alors que nous les additionnons.
+   - 🔄 **Option « modèle »** ajoutée au code, avec deux réglages :
+     - **« notre choix »** (réglage par défaut) : on additionne les paris OUI et NON d'un même compte sur un même marché, et on garde les z-scores négatifs ;
+     - **« article »** : on sépare OUI et NON, et on ramène les z-scores négatifs à 0, comme l'article semble le faire.
+   - ⚠️ **Le réglage « article » sert seulement à vérifier que notre code reproduit bien l'article.** Une fois la vérification faite, on reviendra très probablement à « notre choix » pour avancer dans le projet. Raison : un compte qui parie à la fois sur OUI et sur NON (souvent un teneur de marché) ressemble, dans le réglage « article », à deux paris très convaincus dont un « gagnant suspect », et ramener les z négatifs à 0 fait remonter les gros perdants dans le classement.
+   - Où changer de réglage : tout en haut du fichier `src/polyinsider/signals/mitts_ofir.py`, dans l'encadré « CHOIX DU MODÈLE » (ligne `MODELE = ...`). Ou sans toucher au code : `uv run python -m polyinsider.signals.mitts_ofir --modele article`.
+   - ✅ Réglage « article » lancé (43 min). Presque tout est reproduit : montants, profits, et 4 des 5 indicateurs correspondent à l'article, parfois au dixième près. Un seul indicateur diffère : le z-score de profit, beaucoup plus petit dans l'article. On ne sait pas encore exactement comment l'article le calcule (piste en cours).
+   - ⏳ Prochaine étape : revenir au réglage « notre choix » pour la suite.
    - ⏳ Filtre Orca d'ACDC.
 5. ⏳ **Vérifier** qu'ils retrouvent bien les portefeuilles Maduro, Iran et Axiom.
 
@@ -107,6 +114,12 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - Jamais de clé privée dans le code ni sur GitHub.
 
 ## Journal
+
+- **30 nov. 2026** — Calcul lancé avec le réglage « article ». Résultat : notre code reproduit l'article sur presque tout. Les 8 paris les plus suspects de l'article sont retrouvés avec les mêmes montants, et pour les deux paris perdants du classement, le score est identique au dixième près. Le seul indicateur qui diffère est le z-score de profit : l'article le calcule d'une façon qu'il ne décrit pas clairement. Piste la plus probable : il compare chaque profit à celui des autres gros parieurs seulement, et pas à celui de tous les parieurs.
+
+- **30 nov. 2026** — Ajout d'un réglage « modèle » au code Mitts & Ofir : « notre choix » (par défaut) ou « article » (seulement pour vérifier la reproduction). Pas encore lancé, pour te laisser utiliser le PC.
+
+- **30 nov. 2026** — Calcul Mitts & Ofir lancé sur toute la base (février 2024 → février 2026), 39 minutes sur le ThinkPad. Le portefeuille le plus suspect selon l'article (pari de 13,3 M$ sur Trump en 2024) sort aussi premier chez nous, avec exactement le même montant et le même gain. On a découvert que l'article compte séparément les paris sur OUI et sur NON d'un même marché ; notre version les additionne. À corriger.
 
 - **30 nov. 2026** — Projet envoyé sur GitHub (dépôt privé `polyinsider`). Temps estimé pour lancer le calcul Mitts & Ofir sur toute la base avec le ThinkPad : entre 20 min et 1 h 15, probablement autour de 30 min. Pas encore lancé.
 
