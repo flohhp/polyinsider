@@ -1,0 +1,29 @@
+[project]
+name = "polyinsider"
+version = "0.1.0"
+description = "Détection d'informed trading sur Polymarket et stratégie de copy-trading"
+readme = "README.md"
+authors = [
+    { name = "timotheetoulet", email = "timothee.toulet@etu.ec-lyon.fr" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=2.0.1",
+    "httpx>=0.29.0",
+    "pandas>=3.1.1",
+    "polymarket-client[quant]>=0.1.0b3",
+    "pyarrow>=26.0.1",
+]
+
+[project.scripts]
+polyinsider = "polyinsider:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
+]
