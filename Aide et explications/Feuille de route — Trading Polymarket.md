@@ -1,6 +1,6 @@
 # Feuille de route — Trading Polymarket
 
-*Mise à jour : 30 novembre 2026*
+*Mise à jour : 2 décembre 2026*
 
 Version lisible de `ROADMAP.md` (la version pour Claude Code, à la racine du projet). Les deux sont tenues à jour ensemble, par Claude (chat), par Claude Code et par toi.
 Astuce : dans VS Code, ouvre ce fichier puis `Ctrl+Shift+V` pour l'afficher mis en forme.
@@ -43,6 +43,11 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - ⏳ Créer les sous-agents `codeur` et `relecteur`.
 - ✅ Premier envoi sur GitHub : dépôt privé https://github.com/flohhp/polyinsider
 - ⏳ Petit module pour interroger l'API (avec mémoire cache et gestion des limites).
+- 🔄 **Essai du multi-agents** (plusieurs agents Claude qui travaillent ensemble). On peut revenir en arrière à tout moment :
+  - deux sauvegardes de l'état d'avant : l'étiquette Git `avant-multi-agents` (aussi envoyée sur GitHub) et un fichier zip dans `_sauvegardes/` ;
+  - tout l'essai se fait sur une branche à part, `essai-multi-agents`. Si l'essai ne te plaît pas, tu reviens sur `main` et tout redevient comme avant ;
+  - réglages : les agents « coéquipiers » utilisent Sonnet (moins gourmand pour l'abonnement Pro). Ils n'ont pas le droit d'envoyer sur GitHub, de lire tes secrets (`.env`), de modifier les données brutes ni de toucher aux sauvegardes ;
+  - plus tard : préparer le projet, découper les tâches et définir les rôles des agents.
 
 ### P1 — Reproduire la recherche (priorité actuelle)
 
@@ -114,6 +119,8 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - Jamais de clé privée dans le code ni sur GitHub.
 
 ## Journal
+
+- **2 déc. 2026** — Début de l'essai multi-agents. Sauvegarde zip du code et des deux feuilles de route rangée dans `_sauvegardes/` (exclue de GitHub). Réglages des agents préparés dans `settings_multi-agents.json`. Il te reste à les ranger dans `.claude/settings.json` (une commande), à créer l'étiquette Git et la branche d'essai, puis à installer la commande `claude` pour le terminal. La préparation du projet et les rôles des agents viendront plus tard.
 
 - **30 nov. 2026** — Calcul lancé avec le réglage « article ». Résultat : notre code reproduit l'article sur presque tout. Les 8 paris les plus suspects de l'article sont retrouvés avec les mêmes montants, et pour les deux paris perdants du classement, le score est identique au dixième près. Le seul indicateur qui diffère est le z-score de profit : l'article le calcule d'une façon qu'il ne décrit pas clairement. Piste la plus probable : il compare chaque profit à celui des autres gros parieurs seulement, et pas à celui de tous les parieurs.
 

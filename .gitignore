@@ -15,3 +15,6 @@ data/
 
 # Secrets (clés, mots de passe)
 .env
+
+# Sauvegardes locales (zip), hors Git
+_sauvegardes/

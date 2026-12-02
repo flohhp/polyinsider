@@ -1,7 +1,7 @@
 # ROADMAP.md — Source de vérité de l'avancement du projet
 
 > Fichier destiné à Claude Code. Lis-le en entier au début de chaque session.
-> Dernière mise à jour : 2026-11-30 (par Claude Code)
+> Dernière mise à jour : 2026-12-02 (par le chat claude.ai)
 > Convention de statut : `[FAIT]` `[EN COURS]` `[A FAIRE]` `[ECHEC]` `[BLOQUE]` `[ABANDONNE]`
 > Chaque tâche a un identifiant stable (ex. `P1.3`). Ne jamais renuméroter ; ajouter `P1.3b` si besoin.
 
@@ -86,6 +86,12 @@ Documentation Polymarket complète (index pour LLM) : `https://docs.polymarket.c
 - `P0.5` [FAIT] Arborescence créée : `data/raw/`, `data/processed/`, `notebooks/`, `src/polyinsider/`, `tests/`, `reports/` (fichiers `.gitkeep` pour que Git suive les dossiers vides). `data/` et `.env` ajoutés au `.gitignore`. 2026-11-30.
 - `P0.6` [A FAIRE] Créer les sous-agents `.claude/agents/codeur.md` (sonnet/medium) et `.claude/agents/relecteur.md` (opus/high). Voir le guide dans `Aide et explications/`.
 - `P0.7` [FAIT] Premier commit Git + dépôt GitHub privé `https://github.com/flohhp/polyinsider` (branche `main`). 2026-11-30. + dépôt GitHub (privé).
+- `P0.9` [EN COURS] **Essai multi-agents (agent teams Claude Code)**, démarré 2026-12-02. Réversible.
+  - Sauvegardes de l'état d'avant : tag Git `avant-multi-agents` (= commit `381b450`, à pousser sur GitHub) + zip `_sauvegardes/polyinsider_avant-multi-agents_2026-12-02.zip` (code, tests, config, CLAUDE.md, les deux feuilles de route ; ni `.venv` ni `data/`). `_sauvegardes/` est ignoré par Git et interdit en lecture/écriture aux agents.
+  - Tout l'essai se fait sur la branche `essai-multi-agents`. `main` reste l'état d'avant. Abandon = `git switch main` (le réglage disparaît avec la branche). Adoption = fusion dans `main`.
+  - `.claude/settings.json` (projet) : `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` ; coéquipiers et sous-agents en Sonnet par défaut (`CLAUDE_CODE_SUBAGENT_MODEL=sonnet`, abonnement Pro) ; autorisés sans demande : `uv run pytest`, `git status/diff/log` ; interdits : `git push`, lire/écrire `.env`, écrire dans `data/raw/`, `_sauvegardes/`. Les calculs longs (`uv run python ...`) restent soumis à validation.
+  - Les équipes d'agents se lancent avec le CLI `claude` dans le terminal intégré de VS Code (installation autonome nécessaire : l'extension n'ajoute pas `claude` au PATH). Mode d'affichage par défaut (in-process).
+  - Reste à faire (plus tard, à la demande de l'utilisateur) : préparation du projet, découpage des tâches, définition des rôles (lié à `P0.6`), puis bilan de l'essai.
 - `P0.8` [A FAIRE] Module `src/polyinsider/api.py` : client Data API v2 minimal avec cache disque, gestion `429`, pagination par curseur. Test : récupérer `/v2/status` et `/v2/biggest-winners`.
 
 ### P1 — Reproduire la littérature (court terme, priorité actuelle)
@@ -167,6 +173,8 @@ Format : `Qn` [OUVERTE | TRAITEE | NON APPLICABLE] — description — phase con
 ---
 
 ## 6. Journal (ajouter en haut, format `AAAA-MM-JJ — [ID] — fait / résultat`)
+
+- 2026-12-02 — P0.9 — Début de l'essai multi-agents. Zip de sauvegarde créé dans `_sauvegardes/` (+ `_sauvegardes/` ajouté au `.gitignore`), réglages préparés dans `settings_multi-agents.json` à la racine (le chat ne peut pas écrire dans `.claude/`). À faire par l'utilisateur : le déplacer en `.claude/settings.json`, tag `avant-multi-agents` + push du tag, branche `essai-multi-agents`, commit de la config sur cette branche, installation du CLI `claude`, premier test en lecture seule. Préparation du projet et rôles : plus tard.
 
 - 2026-11-30 — P1.4 — Exécution complète en modèle "article" (43 min ; étape 3 = 31 min, étape 4 = 11 min). Résultats [article, p.62-67] : 223 229 paires [210 718], 98 242 marchés-tokens [93 050], 52 295 wallets [49 775], 95,8 % résolues [93,8 %], z_bet_cross moy. **2,29 [2,29]**, σ **2,33 [2,33]**, max 143,0 [142,7] ; score min 42,6 [40,0], médian 119,3 [105,3], moy. 146,0 [120,3], p99 522,9 [368,5], max 6 797,7 [3 987,4]. Comparaison ligne à ligne avec la Table 2 (p.67), top 8 : achat et z_bet_cross identiques (écart ≤ 0,3 sur z), profit identique au dollar pour 7/8. Pour les 2 paris perdants (z_profit écrêté à 0), score identique : 2 609,0 [2 606,4] et 2 118,2 [2 118,4] → **z_bet_within, late_buy_fraction, directional_score, écrêtage et échelle « coherente » de la formule validés**. Seul écart : **z_profit_cross**, 8 à 75 fois plus petit dans l'article (n°1 : 13,1 implicite contre 106,5 chez nous ; σ implicite du profit sur le marché Trump-OUI ≈ 625 k$ contre ≈ 76 k$ chez nous). Hypothèse testée : σ calculé sur les seules paires signalées (z > 2) → z = 15,7 / 7,7 / 6,8 / 9,8 pour les n°1, 3, 2, 7 (article : 13,1 / 6,4 / 6,9 / 8,1), mais 7,45 contre 0,55 pour « Trump inaugurated » → piste plausible mais pas exacte, code non modifié.
 
