@@ -12,13 +12,15 @@
       "Bash(git log *)"
     ],
     "deny": [
-      "Bash(git push *)",
-      "PowerShell(git push *)",
       "Read(/.env)",
       "Edit(/.env)",
       "Edit(/data/raw/**)",
       "Read(/_sauvegardes/**)",
       "Edit(/_sauvegardes/**)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "PowerShell(git push *)"
     ]
   }
 }
