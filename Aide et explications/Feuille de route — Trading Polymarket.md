@@ -123,6 +123,10 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Journal
 
+- **4 déc. 2026** — Tu as validé M0.7 ✅ et le tableau de correspondance de M0.1. Les détails techniques de Mitts & Ofir iront dans une fiche à part. Les boîtes aux lettres seront la seule exception à « un fichier, un rédacteur » : tout le monde peut y écrire, mais seulement en ajoutant à la fin. Étape 2 de M0.1 lancée : Claude Code crée la branche de travail et mesure ce que chaque agent charge aujourd'hui au démarrage.
+
+- **4 déc. 2026** — ✅ (à valider) Le multi-agents est adopté. La branche d'essai a été fusionnée dans `main`, sans conflit, et les tests passent. Le tout est envoyé sur GitHub, la branche d'essai est supprimée et l'étiquette de sauvegarde est conservée. Au passage, les 14 tests du 2 décembre et le rapport du relecteur, qui n'avaient jamais été enregistrés, le sont maintenant. Pour M0.1, le tableau qui dit où va chaque morceau de l'ancienne ROADMAP attend ta validation (`missions/M0.1/correspondance.md`).
+
 - **4 déc. 2026** — Tu as décidé que le multi-agents n'est plus un essai mais la nouvelle direction du projet. La branche d'essai sera donc fusionnée dans `main`, qui redevient l'unique version de référence. L'étiquette et le zip de sauvegarde restent disponibles. Le brief de cette fusion (M0.7) est prêt pour Claude Code dans `missions/M0.7/brief.md`. 🔄 M0.1 a démarré : ton plan pour réorganiser la mémoire est validé. La ROADMAP sera allégée et ne sera plus chargée automatiquement par chaque agent.
 
 - **4 déc. 2026** — Cinq nouvelles missions validées. (1) Mettre de côté une période de test que seul l'auditeur verra. (2) Faire le bilan de l'essai multi-agents. (3) Vérifier la qualité des données, notamment les achats pris pour des ventes. (4) Construire un score « temps réel » qui n'utilise pas le résultat final du marché, sinon le gain de copie mesuré serait faussement bon. (5) Suivre le budget de tokens par mission. Reporté : la recherche de l'écart sur le z-score de profit de l'article.
