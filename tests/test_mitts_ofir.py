@@ -204,3 +204,200 @@ def test_modele_article_ecrete_les_z_negatifs(tmp_path, monkeypatch):
                    + 30 * max(r.z_profit_cross, 0)
                    + 15 * r.late_buy_fraction + 10 * r.directional_score)
         assert r.score == pytest.approx(attendu)
+
+
+# ===========================================================================
+# Tests ajoutés le 2026-12-02 après la relecture en équipe (journal de ROADMAP.md)
+# Ordre de priorité : 1. résolution des marchés, 2. filtre z, 3. seuils exacts.
+# ===========================================================================
+
+def executer(dossier, lignes, marches, modele="notre_choix"):
+    """Lance tout le pipeline sur un mini-jeu de données. Renvoie (con, signaux, final)."""
+    users, markets = dossier / "users.parquet", dossier / "markets.parquet"
+    pd.DataFrame(lignes).to_parquet(users)
+    pd.DataFrame(marches).to_parquet(markets)
+    ancien, mo.MODELE = mo.MODELE, modele
+    try:
+        con = duckdb.connect()
+        sortie = mo.executer_pipeline(con, str(users), markets, dossier / "sortie")
+        return con, con.sql("SELECT * FROM signaux").df(), pd.read_parquet(sortie)
+    finally:
+        mo.MODELE = ancien
+
+
+def marche(cid, prix, closed=1):
+    return dict(condition_id=cid, closed=closed, outcome_prices=prix, question=cid)
+
+
+# --- 1. Résolution des marchés (charger_resolutions, mitts_ofir.py:177-199) ---
+# Marché M : passe tous les filtres (10 500 $, 3 acheteurs >= 500 $).
+#   b1 achète 10 000 tokens OUI (token1) pour 5 000 $, b2 5 000 OUI pour 3 000 $,
+#   b3 5 000 NON (token2) pour 2 500 $.
+LIGNES_M = [
+    ligne("b1", "0xm", "BUY", 5000, 10000, T),
+    ligne("b2", "0xm", "BUY", 3000, 5000, T),
+    ligne("b3", "0xm", "BUY", 2500, 5000, T, cote="token2"),
+]
+
+
+def test_resolution_token2_gagne(tmp_path):
+    # NON gagne : seuls les tokens token2 paient 1 $.
+    #   b1 : -5 000 ; b2 : -3 000 ; b3 : -2 500 + 5 000 = +2 500
+    _, s, _ = executer(tmp_path, LIGNES_M, [marche("0xm", "['0', '1']")])
+    s = s.set_index("wallet")
+    assert s.marche_resolu.all()
+    assert s.loc["b1", "profit"] == pytest.approx(-5000)
+    assert s.loc["b2", "profit"] == pytest.approx(-3000)
+    assert s.loc["b3", "profit"] == pytest.approx(2500)
+
+
+@pytest.mark.parametrize("prix, closed", [
+    ("['0.5', '0.5']", 1),        # marché annulé / partagé
+    ("['0.0005', '0.9995']", 1),  # prix finaux presque 0/1 mais pas exactement
+    ("['1', '0']", 0),            # prix 0/1 mais marché pas fermé
+])
+def test_marche_non_resolu(tmp_path, prix, closed):
+    # Ces marchés passent les filtres mais ne doivent PAS être traités comme résolus :
+    # profit et z_profit_cross vides (ils comptent alors pour 0 dans le score).
+    _, s, _ = executer(tmp_path, LIGNES_M, [marche("0xm", prix, closed)])
+    assert len(s) == 3                  # le marché est bien retenu par les filtres
+    assert not s.marche_resolu.any()
+    assert s.profit.isna().all()
+    assert s.z_profit_cross.isna().all()
+
+
+# --- 2. Filtre z > 2 (mitts_ofir.py:357) ---
+# Il faut au moins 6 acheteurs pour qu'un z_bet_cross dépasse 2 (max = (n-1)/racine(n)).
+# Marché G : g0 achète 10 000 $ (20 000 tokens OUI), g1..g5 achètent 1 000 $ chacun.
+#   z(g0) = (10 000 - 2 500) / 3 674,2 = 2,04 ; z(g1..g5) = -0,41.
+# NON (token2) gagne : tout le monde perd sa mise -> z_profit(g0) = -2,04.
+LIGNES_G = [ligne("g0", "0xg", "BUY", 10000, 20000, T)] + [
+    ligne(f"g{i}", "0xg", "BUY", 1000, 2000, T) for i in range(1, 6)
+]
+ACHATS_G = [10000] + [1000] * 5
+Z_G0 = (10000 - mean(ACHATS_G)) / stdev(ACHATS_G)
+
+
+@pytest.mark.parametrize("modele", ["notre_choix", "article"])
+def test_filtre_z_garde_seulement_z_superieur_a_2(tmp_path, modele):
+    _, _, final = executer(tmp_path, LIGNES_G, [marche("0xg", "['0', '1']")], modele)
+    assert list(final.wallet) == ["g0"]  # seul z > 2 : les 5 autres (z = -0,41) sont exclus
+    g0 = final.iloc[0]
+    assert g0.z_bet_cross == pytest.approx(Z_G0)
+    # Le fichier garde le z brut, négatif, même en modèle "article"...
+    assert g0.z_profit_cross == pytest.approx(-Z_G0)
+    # ...mais le score l'écrête à 0 en modèle "article" seulement (late = 1, dir = 1).
+    z_profit_dans_score = 0 if modele == "article" else -Z_G0
+    assert g0.score == pytest.approx(25 * Z_G0 + 30 * z_profit_dans_score + 15 + 10)
+
+
+def test_filtre_z_est_strict(tmp_path, monkeypatch):
+    # « z > 2 » et non « z >= 2 » : une paire exactement au seuil est exclue.
+    con, s, _ = executer(tmp_path, LIGNES_G, [marche("0xg", "['0', '1']")])
+    z = s.set_index("wallet").loc["g0", "z_bet_cross"]
+    monkeypatch.setattr(mo, "SEUIL_Z", z)
+    assert len(mo.score_composite(con).df()) == 0
+    monkeypatch.setattr(mo, "SEUIL_Z", z - 1e-9)
+    assert list(mo.score_composite(con).df().wallet) == ["g0"]
+
+
+# Écart-type nul : wallet W dans 6 marchés.
+#   N1..N5 : W 500 $ + deux autres wallets à 5 000 $ (10 500 $, 3 acheteurs).
+#   N6     : W, q1, q2 achètent tous 10 000 $ -> écart-type du marché = 0 -> z_bet_cross vide.
+#   z_bet_within(W, N6) = (10 000 - 2 083) / 3 878 = 2,04 > 2.
+LIGNES_SIGMA_NUL = [
+    l for k in range(1, 6) for l in (
+        ligne("W", f"0xn{k}", "BUY", 500, 1000, T),
+        ligne(f"o{k}a", f"0xn{k}", "BUY", 5000, 10000, T),
+        ligne(f"o{k}b", f"0xn{k}", "BUY", 5000, 10000, T),
+    )
+] + [ligne(w, "0xn6", "BUY", 10000, 20000, T) for w in ("W", "q1", "q2")]
+MARCHES_SIGMA_NUL = [marche(f"0xn{k}", "['1', '0']") for k in range(1, 7)]
+
+
+def test_ecart_type_nul(tmp_path):
+    _, s, final = executer(tmp_path, LIGNES_SIGMA_NUL, MARCHES_SIGMA_NUL)
+    s = s.set_index(["wallet", "condition_id"])
+    assert pd.isna(s.loc[("q1", "0xn6"), "z_bet_cross"])
+    # q1, q2 : z_bet_cross vide et un seul marché -> éliminés sans avertissement.
+    assert not set(final.wallet) & {"q1", "q2"}
+    # W dans N6 : z_bet_cross vide, mais z_bet_within > 2 -> la paire est retenue.
+    assert s.loc[("W", "0xn6"), "z_bet_within"] > 2
+    assert ((final.wallet == "W") & (final.condition_id == "0xn6")).any()
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "BUG CONNU (non corrigé, choix à faire) : z_bet_cross vide (écart-type nul) n'est pas "
+    "remplacé par 0 dans le score, contrairement à z_profit_cross -> score vide (NaN) "
+    "pour une paire pourtant retenue. mitts_ofir.py:351"))
+def test_ecart_type_nul_score_defini(tmp_path):
+    _, _, final = executer(tmp_path, LIGNES_SIGMA_NUL, MARCHES_SIGMA_NUL)
+    w = final[(final.wallet == "W") & (final.condition_id == "0xn6")].iloc[0]
+    assert not pd.isna(w.score)
+
+
+# --- 3. Seuils à leur valeur exacte ---
+DEBUT = int(datetime(2024, 2, 1, tzinfo=timezone.utc).timestamp())
+FIN = int(datetime(2026, 3, 1, tzinfo=timezone.utc).timestamp())
+H48 = 48 * 3600
+LIGNES_SEUILS = [
+    # V1 : volume exactement 10 000 $ -> retenu
+    ligne("v1a", "0xv1", "BUY", 5000, 1, T), ligne("v1b", "0xv1", "BUY", 3000, 1, T),
+    ligne("v1c", "0xv1", "BUY", 2000, 1, T),
+    # V2 : volume 9 999,99 $ -> exclu
+    ligne("v2a", "0xv2", "BUY", 5000, 1, T), ligne("v2b", "0xv2", "BUY", 3000, 1, T),
+    ligne("v2c", "0xv2", "BUY", 1999.99, 1, T),
+    # A3 : 3 acheteurs dont un à 100 $ -> retenu (acheteurs comptés AVANT le filtre 500 $)
+    ligne("a3a", "0xa3", "BUY", 6000, 1, T), ligne("a3b", "0xa3", "BUY", 4000, 1, T),
+    ligne("a3c", "0xa3", "BUY", 100, 1, T),
+    # A4 : 2 acheteurs + un wallet qui ne fait que vendre -> exclu (le vendeur ne compte pas)
+    ligne("a4a", "0xa4", "BUY", 6000, 1, T), ligne("a4b", "0xa4", "BUY", 4500, 1, T),
+    ligne("a4c", "0xa4", "SELL", 1000, 1, T),
+    # P5 : achat exactement 500 $ -> gardé ; 499,99 $ -> exclu
+    ligne("p500", "0xp5", "BUY", 500, 1, T), ligne("p499", "0xp5", "BUY", 499.99, 1, T),
+    ligne("p5x", "0xp5", "BUY", 9500, 1, T),
+    # L6 : fenêtre tardive de 48 h avant le dernier trade du marché (T + 10 jours)
+    ligne("l6z", "0xl6", "BUY", 5000, 1, T + 10 * JOUR),
+    ligne("l6in", "0xl6", "BUY", 3000, 1, T + 10 * JOUR - H48),       # pile 48 h avant -> tardif
+    ligne("l6out", "0xl6", "BUY", 2500, 1, T + 10 * JOUR - H48 - 1),  # 1 s de plus -> pas tardif
+    # D7 : bornes de la période d'étude [1er février 2024, 1er mars 2026[
+    ligne("d_debut", "0xd7", "BUY", 1000, 1, DEBUT),
+    ligne("d_avant", "0xd7", "BUY", 1000, 1, DEBUT - 1),
+    ligne("d_fin", "0xd7", "BUY", 1000, 1, FIN - 1),
+    ligne("d_apres", "0xd7", "BUY", 1000, 1, FIN),
+]
+
+
+@pytest.fixture(scope="module")
+def seuils(tmp_path_factory):
+    return executer(tmp_path_factory.mktemp("seuils"), LIGNES_SEUILS,
+                    [marche("0xv1", "['1', '0']")])
+
+
+def test_seuil_volume_marche(seuils):
+    _, s, _ = seuils
+    assert set(s[s.condition_id == "0xv1"].wallet) == {"v1a", "v1b", "v1c"}  # 10 000 $ : gardé
+    assert "0xv2" not in set(s.condition_id)                                # 9 999,99 $ : exclu
+
+
+def test_seuil_nombre_acheteurs(seuils):
+    _, s, _ = seuils
+    assert set(s[s.condition_id == "0xa3"].wallet) == {"a3a", "a3b"}  # marché gardé, a3c < 500 $
+    assert "0xa4" not in set(s.condition_id)                          # le vendeur ne compte pas
+
+
+def test_seuil_achat_wallet(seuils):
+    _, s, _ = seuils
+    assert set(s[s.condition_id == "0xp5"].wallet) == {"p500", "p5x"}
+
+
+def test_seuil_fenetre_tardive(seuils):
+    _, s, _ = seuils
+    late = s[s.condition_id == "0xl6"].set_index("wallet").late_buy_fraction
+    assert late["l6z"] == 1 and late["l6in"] == 1 and late["l6out"] == 0
+
+
+def test_bornes_periode_etude(seuils):
+    con, _, _ = seuils
+    wallets = set(con.sql("SELECT wallet FROM paires WHERE condition_id = '0xd7'").df().wallet)
+    assert wallets == {"d_debut", "d_fin"}
