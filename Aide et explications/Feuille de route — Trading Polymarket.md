@@ -1,6 +1,6 @@
 # Feuille de route — Trading Polymarket
 
-*Mise à jour : 2 décembre 2026*
+*Mise à jour : 4 décembre 2026*
 
 Version lisible de `ROADMAP.md` (la version pour Claude Code, à la racine du projet). Les deux sont tenues à jour ensemble, par Claude (chat), par Claude Code et par toi.
 Astuce : dans VS Code, ouvre ce fichier puis `Ctrl+Shift+V` pour l'afficher mis en forme.
@@ -44,10 +44,12 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - ✅ Premier envoi sur GitHub : dépôt privé https://github.com/flohhp/polyinsider
 - ⏳ Petit module pour interroger l'API (avec mémoire cache et gestion des limites).
 - 🔄 **Essai du multi-agents** (plusieurs agents Claude qui travaillent ensemble). On peut revenir en arrière à tout moment :
-  - deux sauvegardes de l'état d'avant : l'étiquette Git `avant-multi-agents` (aussi envoyée sur GitHub) et un fichier zip dans `_sauvegardes/` ;
-  - tout l'essai se fait sur une branche à part, `essai-multi-agents`. Si l'essai ne te plaît pas, tu reviens sur `main` et tout redevient comme avant ;
-  - réglages : les agents « coéquipiers » utilisent Sonnet (moins gourmand pour l'abonnement Pro). Ils n'ont pas le droit d'envoyer sur GitHub, de lire tes secrets (`.env`), de modifier les données brutes ni de toucher aux sauvegardes ;
-  - plus tard : préparer le projet, découper les tâches et définir les rôles des agents.
+  - deux sauvegardes de l'état d'avant : l'étiquette Git `avant-multi-agents` (envoyée sur GitHub ✅) et un fichier zip dans `_sauvegardes/` ;
+  - tout l'essai se fait sur une branche à part, `essai-multi-agents` (créée ✅). Si l'essai ne te plaît pas, tu reviens sur `main` et tout redevient comme avant ;
+  - réglages : les agents « coéquipiers » utilisent Sonnet (moins gourmand pour l'abonnement Pro). Pour envoyer sur GitHub, ils doivent te demander ton accord à chaque fois (depuis le 4 déc.). Ils n'ont pas le droit de lire tes secrets (`.env`), de modifier les données brutes ni de toucher aux sauvegardes ;
+  - **premier bilan (2 déc.)** : tu continues à travailler avec Claude Code dans le panneau de VS Code, comme avant. Pour relire le code et proposer des corrections, il lance des sous-agents. Sonnet sert pour les tâches courantes, Opus pour l'architecture et la logique difficile. Les équipes d'agents ne servent que pour les problèmes où plusieurs hypothèses s'affrontent ;
+  - reste à tester : plusieurs agents qui avancent seuls sur une série de tâches, avec peu d'interventions de ta part. Puis préparer le projet et définir les rôles.
+  - 🔄 **Architecture des agents** (3 déc.) : on la conçoit ensemble sur un [tableau blanc partagé](https://claude.ai/artifact/T5e7c6gnz5LDs3MtfX2SSn). On y trouve les rôles par thème, le modèle de chaque agent, l'importance et l'ordre des missions, ainsi que les règles de mémoire. C'est une proposition à discuter : rien ne sera mis en place avant ta validation.
 
 ### P1 — Reproduire la recherche (priorité actuelle)
 
@@ -66,6 +68,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
    - Où changer de réglage : tout en haut du fichier `src/polyinsider/signals/mitts_ofir.py`, dans l'encadré « CHOIX DU MODÈLE » (ligne `MODELE = ...`). Ou sans toucher au code : `uv run python -m polyinsider.signals.mitts_ofir --modele article`.
    - ✅ Réglage « article » lancé (43 min). Presque tout est reproduit : montants, profits, et 4 des 5 indicateurs correspondent à l'article, parfois au dixième près. Un seul indicateur diffère : le z-score de profit, beaucoup plus petit dans l'article. On ne sait pas encore exactement comment l'article le calcule (piste en cours).
    - ⏳ Prochaine étape : revenir au réglage « notre choix » pour la suite.
+   - ⏸️ Reporté (4 déc.) : chercher pourquoi le z-score de profit diffère de l'article. Des signaux justes comptent plus qu'une copie exacte des chiffres.
    - ⏳ Filtre Orca d'ACDC.
 5. ⏳ **Vérifier** qu'ils retrouvent bien les portefeuilles Maduro, Iran et Axiom.
 
@@ -119,6 +122,24 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - Jamais de clé privée dans le code ni sur GitHub.
 
 ## Journal
+
+- **4 déc. 2026** — Tu as décidé que le multi-agents n'est plus un essai mais la nouvelle direction du projet. La branche d'essai sera donc fusionnée dans `main`, qui redevient l'unique version de référence. L'étiquette et le zip de sauvegarde restent disponibles. Le brief de cette fusion (M0.7) est prêt pour Claude Code dans `missions/M0.7/brief.md`. 🔄 M0.1 a démarré : ton plan pour réorganiser la mémoire est validé. La ROADMAP sera allégée et ne sera plus chargée automatiquement par chaque agent.
+
+- **4 déc. 2026** — Cinq nouvelles missions validées. (1) Mettre de côté une période de test que seul l'auditeur verra. (2) Faire le bilan de l'essai multi-agents. (3) Vérifier la qualité des données, notamment les achats pris pour des ventes. (4) Construire un score « temps réel » qui n'utilise pas le résultat final du marché, sinon le gain de copie mesuré serait faussement bon. (5) Suivre le budget de tokens par mission. Reporté : la recherche de l'écart sur le z-score de profit de l'article.
+
+- **4 déc. 2026** — Tu as validé l'organisation du pilotage. **Chef de projet** : ce chat. Il fait les plans, écrit les briefs et la mémoire commune, et prend les décisions avec toi. **Coordinateur** : la session principale de Claude Code dans VS Code (Sonnet). Il lance les agents, fusionne leur travail et rend compte. **Budget** : 70 % de ta limite hebdo pour les agents, 30 % pour toi et le chat ; le but est de consommer 100 % du quota. **Vérification** : un travail n'est jamais vérifié par son auteur. Le code passe par le relecteur puis par toi, les résultats chiffrés par l'auditeur puis par toi. **Critère de go / no-go** : une mise égale sur chaque opportunité, fausses alertes comprises, doit rapporter au moins 5 %. Ce rendement doit être mesuré net de frais, ramené à l'année, et rester solide selon les périodes, avec un délai de réaction réaliste.
+
+- **4 déc. 2026** — Envois sur GitHub : le chef de projet ou Claude Code peut à nouveau les proposer, mais tu dois les accepter à chaque fois, comme avant l'essai multi-agents. Nouvelle règle 9 sur le tableau blanc, « Git : qui fait quoi ». Chaque mission a sa propre branche ; le chef de projet la fusionne quand les tests passent et que le relecteur est d'accord, et c'est toi qui valides si la mission est critique. Tableau des missions précisé : on recense les méthodes statistiques de détection dans tous les papiers, on cherche de nouveaux papiers, tu choisis avec le chef de projet celles à coder, puis un agent les code et les teste.
+
+- **3 déc. 2026** — Début de la conception de l'architecture des agents, sur un tableau blanc partagé. On y voit qui fait quoi, dans quel ordre et avec quel modèle, ainsi que les règles de mémoire. On y trouve aussi mes désaccords et des questions qui attendent tes réponses. Point relevé : la feuille de route complète est chargée dans chaque agent, ce qui coûte cher en tokens. Elle sera réorganisée (première mission).
+
+- **2 déc. 2026** — Premier bilan du multi-agents : retour au panneau de VS Code, avec des sous-agents pour relire. Sonnet par défaut, Opus pour le difficile. Reste à tester une organisation où les agents avancent seuls.
+
+- **2 déc. 2026** — **Tests manquants ajoutés** au code Mitts & Ofir, sans toucher au code lui-même : on passe de 12 à 26 tests automatiques, et tous donnent le résultat prévu. Ils vérifient les marchés gagnés par NON, les marchés à 50/50 ou pas encore fermés, le filtre « z > 2 » et chaque seuil à sa valeur exacte (10 000 $, 3 acheteurs, 500 $, 48 h, dates de début et de fin). Un agent relecteur a volontairement introduit 16 erreurs dans une copie du code : les tests en ont repéré 15. La seizième ne change en fait pas le résultat, elle n'est donc pas repérable. **Défaut trouvé, pas encore corrigé** : si tous les gros parieurs d'un marché misent exactement la même somme, le code ne peut pas calculer l'indicateur de taille du pari, et le score de la paire reste vide au lieu de valoir un nombre. C'est rare, mais c'est à toi de choisir comment le traiter.
+
+- **2 déc. 2026** — **Premier test du multi-agents** : deux agents ont relu le code Mitts & Ofir et ses tests, sans rien modifier. Les 12 tests passent. Coût : environ 1 $ (12 % de ta limite des 5 heures, en comptant aussi le chat). Ils ont trouvé une piste sérieuse pour l'écart du n°8 du classement de l'article : notre code ne considère un marché comme terminé que si ses prix finaux valent exactement 0 et 1, sinon il compte un profit nul. Ils signalent aussi des cas importants qui ne sont pas encore testés (marchés gagnés par NON, marchés à 50/50, marchés pas encore fermés) et un fichier intermédiaire qui n'est jamais recalculé. Rien n'est corrigé pour l'instant.
+
+- **2 déc. 2026** — Étiquette de sauvegarde envoyée sur GitHub, branche d'essai créée, réglages des agents rangés et enregistrés dans Git. Prochaine étape : installer la commande `claude` pour le terminal, puis faire un premier test avec deux agents qui relisent le code sans rien modifier.
 
 - **2 déc. 2026** — Début de l'essai multi-agents. Sauvegarde zip du code et des deux feuilles de route rangée dans `_sauvegardes/` (exclue de GitHub). Réglages des agents préparés dans `settings_multi-agents.json`. Il te reste à les ranger dans `.claude/settings.json` (une commande), à créer l'étiquette Git et la branche d'essai, puis à installer la commande `claude` pour le terminal. La préparation du projet et les rôles des agents viendront plus tard.
 
