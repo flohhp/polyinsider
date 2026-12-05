@@ -67,7 +67,7 @@ Le détail (rôle, modèle, importance, dépendances) est sur le tableau blanc, 
 - `P0.3` [FAIT] Dépendances installées : `polymarket-client[quant]`, `duckdb`, `httpx`, `pandas`, `pyarrow`, `ipykernel` (dev).
 - `P0.4` [FAIT] Accès aux API Polymarket vérifié via VPN US (routes `/v2/...` OK). Sans VPN depuis la France : bloqué.
 - `P0.5` [FAIT] Arborescence créée : `data/raw/`, `data/processed/`, `notebooks/`, `src/polyinsider/`, `tests/`, `reports/` (fichiers `.gitkeep` pour que Git suive les dossiers vides). `data/` et `.env` ajoutés au `.gitignore`. 2026-11-30.
-- `P0.6` [A FAIRE] Créer les sous-agents `.claude/agents/codeur.md` (sonnet/medium) et `.claude/agents/relecteur.md` (opus/high). Voir le guide dans `Aide et explications/`.
+- `P0.6` [A FAIRE] = **M0.2** (redéfinie le 2026-12-04) : écrire les fiches de rôle `.claude/agents/` selon l'architecture multi-agents (rôles, modèles, outils, hook de zone), plus la routine et le hook de fin de session Git. *Ancienne version : deux sous-agents `codeur.md` (sonnet/medium) et `relecteur.md` (opus/high), voir le guide dans `Aide et explications/`.*
 - `P0.7` [FAIT] Premier commit Git + dépôt GitHub privé `https://github.com/flohhp/polyinsider` (branche `main`). 2026-11-30.
 - `P0.9` [EN COURS] **Passage au multi-agents.** 2026-12-04 : adopté comme nouvelle direction (M0.7, fusion dans `main`). En cours : conception de l'architecture (M0.0) et restructuration de la mémoire (M0.1). Historique détaillé de l'essai : `journal/2026-12.md`.
 - `P0.8` [A FAIRE] Module `src/polyinsider/api.py` : client Data API v2 minimal avec cache disque, gestion `429`, pagination par curseur. Test : récupérer `/v2/status` et `/v2/biggest-winners`.
@@ -90,7 +90,7 @@ Le détail (rôle, modèle, importance, dépendances) est sur le tableau blanc, 
 - `P2.1` [A FAIRE] Pour chaque trade suspect : trajectoire du prix à +1 min, +5 min, +15 min, +1 h, +6 h, +24 h, puis jusqu'à la résolution. Utiliser les trades individuels (l'historique de prix agrégé est trop grossier avant juillet 2026).
 - `P2.2` [A FAIRE] Estimer le prix réellement obtenable par un copieur : profondeur du carnet / taille disponible, frais taker, glissement, délai de réaction.
 - `P2.3` [A FAIRE] Identifier les copieurs existants (bots, baleines) qui suivent les trades suspects : délai moyen, volume. Reprendre la méthodologie ACDC.
-- `P2.4` [A FAIRE] Conclusion go / no-go : existe-t-il un délai de réaction réaliste pour lequel l'espérance de gain reste positive ? Livrable : `reports/P2_copiabilite.md`.
+- `P2.4` [A FAIRE] = **M2.5**. Conclusion go / no-go. **Critère validé le 2026-12-04** (détail : `docs/decisions.md`) : stratégie de base à mise égale par opportunité, faux positifs inclus, rendement d'au moins 5 %, testé sur : rendement net par trade (frais, glissement, délai de réaction réaliste), rendement annualisé pondéré par la durée d'immobilisation, borne basse d'un intervalle de confiance bootstrap > 0, stabilité par période et catégorie et sans les 5 meilleurs trades, courbe gain = f(délai). Livrable : `reports/P2_copiabilite.md`.
 
 ### P3 — Extension et nouveaux signaux
 - `P3.1` [A FAIRE] Étendre le pipeline à tout l'historique disponible.

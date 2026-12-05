@@ -1,5 +1,6 @@
 # Décisions validées
 > Niveau 3. Rédacteur : chef de projet, uniquement des décisions validées par l'utilisateur, datées. Le détail des discussions est sur le tableau blanc (https://claude.ai/artifact/T5e7c6gnz5LDs3MtfX2SSn) et dans `journal/`.
+> **Règle** : une décision qui touche une tâche est aussi reportée sur cette tâche dans `ROADMAP.md`, pour qu'aucun agent ne trouve deux versions différentes.
 
 ## 2026-12-04
 - **Multi-agents adopté** comme nouvelle direction du projet ; `essai-multi-agents` fusionnée dans `main` (M0.7). Sauvegarde : tag `avant-multi-agents` + zip.

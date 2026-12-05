@@ -1,6 +1,6 @@
 # Brief — M0.1, étapes 5 et 6 : vérifier en conditions réelles, puis fusionner
 
-- Rédigé par : chef de projet (chat claude.ai), 2026-12-05 — mission critique
+- Rédigé par : chef de projet (chat claude.ai), 2026-12-05 — mission critique. Révisé le 2026-12-05 : critère du quiz passé à 5/5, étape 5f ajoutée
 - Exécutant : coordinateur Claude Code (Sonnet)
 - Contexte : `missions/M0.1/rapport-etape4.md` (étape 4 faite, commits `9440757` et `2549da2`), `missions/M0.1/suivi.md`
 
@@ -34,8 +34,15 @@ Réponses attendues : 1. vérifier le VPN US (`CLAUDE.md`) ; 2. Q2, sens du trad
 Écris `missions/M0.1/rapport-etape5.md` (skill `rapport-de-mission`) : résultats 5a à 5d, mesure avant / après, coche l'étape 5 dans `suivi.md`. Commit : `M0.1: étape 5, vérifications`. Supprime `missions/M0.1/test-zone/` avant le commit (ou garde seulement `ok.md`, au choix, à dire dans le rapport).
 ⏸ Montre à l'utilisateur le bilan : mesure avant / après, résultat du hook, score du quiz.
 
+## Étape 5f — second quiz (ajouté le 2026-12-05)
+Le premier quiz a donné 4/5 : la question 5 a échoué parce que `ROADMAP.md` (P2.4) donnait une ancienne définition du go / no-go. Le chef de projet a corrigé P2.4 et P0.6, et ajouté une règle en tête de `docs/decisions.md`.
+1. `git status` / `git diff` : vérifie ces corrections.
+2. Relance le quiz de l'étape 5d **en entier**, avec un **nouveau** sous-agent neuf (Haiku), mêmes 5 questions, même consigne.
+3. Ajoute le résultat à `rapport-etape5.md` (score, fichiers ouverts). Commit : `M0.1: étape 5f, corrections du chef de projet + second quiz`.
+4. Si une réponse est encore fausse : ne fusionne pas ; ⏸ rends compte (le chef de projet corrigera).
+
 ## Étape 6 — fusion (seulement si l'utilisateur dit oui)
-Critères : fichiers mémoire < 3 k, essai 2 refusé, essais 1 et 3 réussis, quiz ≥ 4/5, `uv run pytest` vert. Si un critère n'est pas rempli : ne fusionne pas, rends compte.
+Critères : fichiers mémoire < 3 k, essai 2 refusé, essais 1 et 3 réussis, quiz 5/5 (toute mauvaise réponse est un défaut de la mémoire : le chef de projet le corrige, puis l'étape 5f refait le quiz), `uv run pytest` vert. Si un critère n'est pas rempli : ne fusionne pas, rends compte.
 Si l'utilisateur valide : `git switch main`, `git merge --no-ff mission/M0.1 -m "M0.1: nouvelle mémoire du projet (4 niveaux, propriété, hook)"`, `uv run pytest`, ⏸ proposer `git push origin main`, puis ⏸ proposer la suppression de la branche `mission/M0.1` (locale et distante si elle existe). Coche l'étape 6 dans `suivi.md` et commite (`M0.1: étape 6, fusion`), ⏸ proposer le push.
 Termine par : « M0.1 terminée, tu peux prévenir le chef de projet. »
 
