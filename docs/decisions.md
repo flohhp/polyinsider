@@ -19,4 +19,4 @@
 - **Mémoire** : 4 niveaux de chargement ; `ROADMAP.md` allégée et plus importée dans `CLAUDE.md` ; détails P1.4 dans `docs/signaux-mitts-ofir.md` ; boîtes aux lettres en ajout seul.
 - **Statuts des missions** : le chef de projet fait avancer À faire → En cours → Fait, à valider et propose des missions ; l'utilisateur seul valide Fait ✔ / Reporté / Abandonné et les nouvelles missions.
 - **Reporté** : écart `z_profit_cross` du modèle « article » (P1.4).
-- **M1.1** : recenser les *méthodes statistiques* de détection dans tous les papiers (pas des seuils), puis chercher de nouveaux papiers (M1.1b) ; choix des méthodes à coder par l'utilisateur + chef de projet (M1.1c).
+- **M1.1** : recenser les *méthodes statistiques* de détection dans tous les papiers (pas des seuils), livrable `reports/M1_1_methodes.md`, puis chercher de nouveaux papiers (M1.1b) ; choix des méthodes à coder par l'utilisateur + chef de projet (M1.1c).

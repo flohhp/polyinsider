@@ -15,5 +15,5 @@
 
 ## Lecture interdite
 - `.env` : à tous les agents.
-- Données de test réservées à l'auditeur (emplacement fixé par M0.5) : à tous sauf l'auditeur.
+- Données de test réservées (emplacement fixé par M0.5) : **seul l'auditeur peut les lire** ; lecture interdite à tous les autres agents.
 - `_sauvegardes/` : à tous les agents.

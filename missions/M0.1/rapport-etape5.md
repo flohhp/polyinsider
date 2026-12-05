@@ -64,3 +64,15 @@ Erreurs et causes probables :
 - **Q8 (fausse)** : l'agent répond « aucun livrable explicite ». Le livrable `reports/M1_1_methodes.md` est écrit dans `ROADMAP.md` ligne 76 (P1.1). Cause : **introuvable**. L'agent n'a vu que le tableau des missions (lignes 47-49, sans livrable) et n'a pas ouvert la ligne 76, qui mentionne « M1.1 » en gras au milieu d'une longue ligne. `docs/decisions.md` ligne 22 ne cite pas non plus le livrable. Piste pour le chef de projet : ajouter le livrable (`reports/M1_1_methodes.md`) dans le tableau des missions ou sur la ligne M1.1 de `docs/decisions.md`.
 - **Q4 (partielle)** : bon fichier (fin de `boites/<rôle>.md`, ajout seul) mais format donné `de X pour Y`. Cause : **contradiction entre deux endroits de `boites/README.md`** : ligne 6 `de X`, ligne 12 `de X pour Y`. De plus `CLAUDE.md` ne donne pas le format et `boites/ingenieur-donnees.md` n'existe pas encore (le nom a été déduit). Piste : un seul format dans `boites/README.md`.
 - **Q7 (juste, point d'attention)** : l'agent signale que `docs/proprietaires.md` ligne 18, « à tous sauf l'auditeur », est ambiguë (cela se lit comme un droit d'accès pour tous sauf l'auditeur, alors que c'est l'inverse). Piste : reformuler en « l'auditeur seul y a accès ».
+
+## 10. Reprise de 5f et 5g après les corrections du chef de projet
+Corrections vérifiées par `git diff` : `ROADMAP.md` (livrable `reports/M1_1_methodes.md` dans le tableau, ligne M1.1), `docs/decisions.md` (même livrable), `docs/proprietaires.md` (« seul l'auditeur peut les lire »), `boites/README.md` (format unique `de X`), `CLAUDE.md` (format de la boîte, création du fichier si absent). Deux nouveaux sous-agents Haiku (Explore, lecture seule), lancés en parallèle, sans les réponses.
+
+**5f (5 questions) : 5/5.** Q1 `CLAUDE.md` ; Q2 Q2 (via `rules/donnees.md` → `docs/pieges.md`) ; Q3 chef de projet (+ utilisateur), `docs/proprietaires.md` et `CLAUDE.md` ; Q4 `notre_choix` (`CLAUDE.md`) ; Q5 critère complet et correct, `docs/decisions.md`. Fichiers : 0 ouvert avec Read, 16 vus par extraits Grep (surtout à cause de recherches larges). Remarque : Q3 mentionne « et l'utilisateur » en plus du chef de projet (formulation de `docs/proprietaires.md`), j'ai compté juste comme au premier quiz.
+
+**5g (10 questions) : 10/10.** Q8 et Q4, fausse et partielle la fois précédente, sont maintenant justes (`reports/M1_1_methodes.md` ; format `de <ton rôle>`). Fichiers : 0 ouvert avec Read, 12 vus par Glob/Grep (dont `src/polyinsider/signals/mitts_ofir.py`, 2 fichiers de `missions/M0.1/`).
+
+Remarques de l'agent 5g, à vérifier par le chef de projet :
+- Il dit que `ROADMAP.md` décrit « encore » P1.1 comme extraction de seuils (`reports/P1_1_seuils.md`) : je ne retrouve plus cette référence dans `ROADMAP.md`, `docs/` ni `CLAUDE.md` ; elle reste dans un message de `boites/README.md` (ligne 14, du 2026-11-30, à traiter).
+- Il signale que `missions/M0.1/relecture-etape3.md` (lignes 28-29) mentionne d'anciennes incohérences déjà corrigées.
+- Q6 : une mention de `brief-etape5-6.md` (accord de l'utilisateur) est lue en plus de `docs/decisions.md` ; pas de contradiction.

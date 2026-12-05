@@ -44,7 +44,7 @@ Le détail (rôle, modèle, importance, dépendances) est sur le tableau blanc, 
 | M0.3 | Contrats de données entre thèmes | À faire |
 | M0.4 | Client API avec cache (P0.8) | À faire |
 | M0.5 | Isoler l'échantillon de test de l'auditeur | À faire |
-| M1.1 | Recenser les méthodes statistiques de détection dans tous les papiers (P1.1) | À faire |
+| M1.1 | Recenser les méthodes statistiques de détection dans tous les papiers (P1.1). Livrable : `reports/M1_1_methodes.md` | À faire |
 | M1.1b | Chercher de nouveaux papiers | À faire |
 | M1.1c | Choisir les méthodes à coder (utilisateur + chef de projet) | À faire |
 | M1.2 | Finir Mitts & Ofir « notre choix », bug σ nul (P1.4) | En cours |

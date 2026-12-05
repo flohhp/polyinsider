@@ -15,7 +15,7 @@ L'utilisateur décide. Il ne code qu'en Python et apprend : explique brièvement
 - Chef de projet = le chat claude.ai (plans, briefs, mémoire commune). Coordinateur = la session principale Claude Code (exécute les briefs, lance les sous-agents, fusionne).
 - Chaque mission a un brief `missions/<ID>/brief*.md` : suis-le et arrête-toi à chaque ⏸ pour attendre l'accord de l'utilisateur.
 - Rends compte dans `missions/<ID>/rapport.md` (résultats chiffrés, fichiers produits, problèmes). **Ne modifie pas** `ROADMAP.md`, `docs/`, `journal/` ni la feuille de route humaine : le chef de projet les met à jour à partir de ton rapport.
-- Une question pour un autre rôle : ajoute-la à la fin de `boites/<rôle>.md` (ajout seul).
+- Une question pour un autre rôle : ajoute-la à la fin de `boites/<rôle>.md` (ajout seul ; crée le fichier s'il n'existe pas), au format `AAAA-MM-JJ — de <ton rôle> — message — [OUVERT]`.
 - Un résultat n'est « vérifié » que si quelqu'un d'autre que son auteur l'a contrôlé.
 
 ## Git

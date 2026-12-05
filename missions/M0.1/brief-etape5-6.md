@@ -1,6 +1,6 @@
 # Brief — M0.1, étapes 5 et 6 : vérifier en conditions réelles, puis fusionner
 
-- Rédigé par : chef de projet (chat claude.ai), 2026-12-05 — mission critique. Révisé le 2026-12-05 : critère du quiz passé à 5/5, étape 5f ajoutée
+- Rédigé par : chef de projet (chat claude.ai), 2026-12-05 — mission critique. Révisé le 2026-12-05 : critère du quiz passé à 5/5, étape 5f ajoutée ; quiz à 10 questions (5g) ajouté
 - Exécutant : coordinateur Claude Code (Sonnet)
 - Contexte : `missions/M0.1/rapport-etape4.md` (étape 4 faite, commits `9440757` et `2549da2`), `missions/M0.1/suivi.md`
 
@@ -41,8 +41,27 @@ Le premier quiz a donné 4/5 : la question 5 a échoué parce que `ROADMAP.md` (
 3. Ajoute le résultat à `rapport-etape5.md` (score, fichiers ouverts). Commit : `M0.1: étape 5f, corrections du chef de projet + second quiz`.
 4. Si une réponse est encore fausse : ne fusionne pas ; ⏸ rends compte (le chef de projet corrigera).
 
+## Étape 5g — quiz élargi à 10 questions (ajouté le 2026-12-05, à la demande de l'utilisateur)
+Après 5f, lance un **autre** sous-agent neuf (Haiku, lecture seule si possible), avec la même consigne qu'en 5d (« lis le moins de fichiers possible ; pour chaque réponse, le fichier où tu l'as trouvée ; puis la liste de tous les fichiers ouverts ») et ces 10 questions, sans les réponses :
+1. Où doivent aller les données nettoyées, et dans quel format ?
+2. Quelles sont les limites de débit de l'API Polymarket, et que faire en cas d'erreur `429` ?
+3. Dans la première version des signaux de Mitts & Ofir, quel volume minimum doit avoir un marché ?
+4. Un agent veut poser une question à l'ingénieur données : où et comment l'écrit-il ?
+5. Que dit le piège sur les unités, et quel est son numéro ?
+6. Qui fusionne une branche de mission dans `main`, et à quelles conditions ?
+7. Qui a le droit de lire les données de test réservées ?
+8. Quel est le livrable attendu de la mission M1.1 ?
+9. Qu'a-t-on décidé pour l'écart sur `z_profit_cross` du modèle « article » ?
+10. Combien d'agents doivent travailler en même temps au début du multi-agents ?
+
+Réponses attendues (pour ta correction seulement) :
+1. `data/processed/`, en Parquet (`CLAUDE.md` ou `.claude/rules/donnees.md`) ; 2. Data API ≈ 1 000 req/10 s, `/v2/trades` ≈ 200 req/10 s ; cache disque, gérer `429` + `Retry-After` (`.claude/rules/donnees.md` ou `docs/ressources.md`) ; 3. ≥ 10 000 $ (`docs/signaux-mitts-ofir.md`) ; 4. à la fin de `boites/ingenieur-donnees.md`, ajout seul, format `AAAA-MM-JJ — de X — message — [OUVERT]` (`CLAUDE.md`, `boites/README.md`) ; 5. Q7 : prix entre 0 et 1, USDC à 6 décimales, horodatages UTC, `Decimal` dans le SDK (`docs/pieges.md`) ; 6. le coordinateur, si `uv run pytest` passe et que le relecteur est d'accord (`CLAUDE.md`) ; 7. l'auditeur seul (`docs/proprietaires.md`) ; 8. `reports/M1_1_methodes.md` (`ROADMAP.md`, P1.1) ; 9. reporté (`docs/decisions.md` ou `docs/signaux-mitts-ofir.md`) ; 10. 2 à 3 (`docs/decisions.md`).
+
+Ajoute le résultat à `rapport-etape5.md` : score sur 10, fichiers ouverts, et pour chaque erreur la cause probable (information absente, introuvable, ou contradictoire entre deux fichiers). Commit : `M0.1: étape 5g, quiz à 10 questions`.
+Si une réponse est fausse : ne fusionne pas ; ⏸ rends compte (le chef de projet corrigera, puis on refera 5f et 5g).
+
 ## Étape 6 — fusion (seulement si l'utilisateur dit oui)
-Critères : fichiers mémoire < 3 k, essai 2 refusé, essais 1 et 3 réussis, quiz 5/5 (toute mauvaise réponse est un défaut de la mémoire : le chef de projet le corrige, puis l'étape 5f refait le quiz), `uv run pytest` vert. Si un critère n'est pas rempli : ne fusionne pas, rends compte.
+Critères : fichiers mémoire < 3 k, essai 2 refusé, essais 1 et 3 réussis, quiz 5/5 (5f) et quiz 10/10 (5g) (toute mauvaise réponse est un défaut de la mémoire : le chef de projet le corrige, puis l'étape 5f refait le quiz), `uv run pytest` vert. Si un critère n'est pas rempli : ne fusionne pas, rends compte.
 Si l'utilisateur valide : `git switch main`, `git merge --no-ff mission/M0.1 -m "M0.1: nouvelle mémoire du projet (4 niveaux, propriété, hook)"`, `uv run pytest`, ⏸ proposer `git push origin main`, puis ⏸ proposer la suppression de la branche `mission/M0.1` (locale et distante si elle existe). Coche l'étape 6 dans `suivi.md` et commite (`M0.1: étape 6, fusion`), ⏸ proposer le push.
 Termine par : « M0.1 terminée, tu peux prévenir le chef de projet. »
 
