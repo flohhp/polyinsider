@@ -123,6 +123,10 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Journal
 
+- **5 déc. 2026** — 🔄 M0.1 : un agent relecteur a contrôlé la nouvelle mémoire. Rien n'est perdu et aucun lien n'est cassé. Il a relevé quelques incohérences, que j'ai corrigées : le trading réel est bien en phase P5, des renvois vers d'anciennes sections, la tâche P1.1 réécrite selon la nouvelle M1.1, et deux lettres manquantes dans un brouillon.
+
+- **4 déc. 2026** — 🔄 M0.1, étapes 2 et 3 faites. Mesure de départ : chaque agent chargeait environ 19 000 tokens de mémoire au démarrage, presque tous venant de la ROADMAP. J'ai écrit la nouvelle mémoire sur la branche `mission/M0.1`. Le CLAUDE.md fait maintenant 40 lignes, sans charger la ROADMAP, et la ROADMAP est quatre fois plus courte. Le reste est rangé dans `docs/` (ressources, pièges, décisions, carte des zones, fiche Mitts & Ofir), le journal dans `journal/`, et les messages dans `boites/`. Prochaine étape : Claude Code fait relire tout ça par un agent, puis crée les règles, les procédures et le garde-fou qui empêche d'écrire hors de sa zone (brief `missions/M0.1/brief-etape4.md`).
+
 - **4 déc. 2026** — Tu as validé M0.7 ✅ et le tableau de correspondance de M0.1. Les détails techniques de Mitts & Ofir iront dans une fiche à part. Les boîtes aux lettres seront la seule exception à « un fichier, un rédacteur » : tout le monde peut y écrire, mais seulement en ajoutant à la fin. Étape 2 de M0.1 lancée : Claude Code crée la branche de travail et mesure ce que chaque agent charge aujourd'hui au démarrage.
 
 - **4 déc. 2026** — ✅ (à valider) Le multi-agents est adopté. La branche d'essai a été fusionnée dans `main`, sans conflit, et les tests passent. Le tout est envoyé sur GitHub, la branche d'essai est supprimée et l'étiquette de sauvegarde est conservée. Au passage, les 14 tests du 2 décembre et le rapport du relecteur, qui n'avaient jamais été enregistrés, le sont maintenant. Pour M0.1, le tableau qui dit où va chaque morceau de l'ancienne ROADMAP attend ta validation (`missions/M0.1/correspondance.md`).
