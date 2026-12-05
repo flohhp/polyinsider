@@ -1,6 +1,6 @@
 """Hook PreToolUse : refuse les écritures hors de la zone d'un agent.
 
-Usage : uv run python .claude/hooks/proprietaire.py --zone "<motif>" [--zone "<motif>" ...]
+Usage : uv run python .claude/hooks/proprietaire.py --zone "<motif>" [--zone "<motif>" ...] [--debug <fichier>]
 Entrée : JSON de Claude Code sur stdin. Sortie 0 = autorisé ; 2 = bloqué (message sur stderr).
 Limite : ne couvre pas les écritures faites par Bash.
 """
@@ -67,8 +67,13 @@ def chemin_de_l_entree(donnees: dict) -> str | None:
 def main(argv=None, stdin=None) -> int:
     parseur = argparse.ArgumentParser()
     parseur.add_argument("--zone", action="append", required=True)
+    parseur.add_argument("--debug", help="recopie l'entrée JSON brute dans ce fichier")
     args = parseur.parse_args(argv)
-    donnees = json.load(stdin or sys.stdin)
+    brut = (stdin or sys.stdin).read()
+    if args.debug:
+        with open(args.debug, "a", encoding="utf-8") as f:
+            f.write(brut.strip() + "\n")
+    donnees = json.loads(brut)
     chemin = chemin_de_l_entree(donnees)
     if chemin is None:  # outil non concerné (Read, Bash...)
         return 0

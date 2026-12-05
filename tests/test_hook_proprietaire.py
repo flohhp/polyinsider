@@ -50,3 +50,10 @@ def test_notebook_et_plusieurs_zones():
     assert lance("Write", "docs/proprietaires.md", zones=["docs/proprietaires.md", "boites/*.md"]) == 0
     assert lance("Write", "boites/x.md", zones=["docs/proprietaires.md", "boites/*.md"]) == 0
     assert lance("Write", "boites/a/x.md", zones=["boites/*.md"]) == 2
+
+
+def test_option_debug(tmp_path):
+    fichier = tmp_path / "debug.json"
+    entree = json.dumps({"tool_name": "Write", "tool_input": {"file_path": "ROADMAP.md"}})
+    assert hook.main(["--zone", "x/**", "--debug", str(fichier)], io.StringIO(entree)) == 2
+    assert json.loads(fichier.read_text(encoding="utf-8")) == json.loads(entree)
