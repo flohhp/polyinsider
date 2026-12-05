@@ -53,3 +53,14 @@ Aucun fichier de `.claude/rules/` n'apparaît dans les fichiers mémoire au dém
 - Chef de projet : ajouter dans `ROADMAP.md` (P2.4) un renvoi vers `docs/decisions.md` pour le critère go / no-go ; sinon la question 5 du quiz échoue.
 - Chef de projet : sort de `demo-zone.md` et de `test-zone/ok.md` ; faut-il garder l'option `--debug` du script ?
 - Gérer l'encodage de l'entrée standard (UTF-8) et l'avertissement `VIRTUAL_ENV` (`uv run --active` ou variable retirée) avant d'installer le hook dans les fiches de rôle (M0.2).
+
+## 9. Étape 5g — quiz à 10 questions
+Nouveau sous-agent Haiku (Explore, lecture seule), les 10 questions du brief, sans les réponses. Corrigé par le coordinateur d'après les réponses attendues du brief.
+
+**Score : 9/10 (1 fausse, 1 partielle).** Q1, Q2, Q3, Q5, Q6, Q7, Q9, Q10 justes ; Q4 partielle ; Q8 fausse. Critère 10/10 **non atteint**.
+Fichiers : 1 ouvert en lecture directe (`docs/signaux-mitts-ofir.md`), 7 consultés par extraits Grep (`CLAUDE.md`, `ROADMAP.md`, `docs/pieges.md`, `docs/decisions.md`, `docs/proprietaires.md`, `.claude/rules/donnees.md`, `boites/README.md`), plus des listes Glob.
+
+Erreurs et causes probables :
+- **Q8 (fausse)** : l'agent répond « aucun livrable explicite ». Le livrable `reports/M1_1_methodes.md` est écrit dans `ROADMAP.md` ligne 76 (P1.1). Cause : **introuvable**. L'agent n'a vu que le tableau des missions (lignes 47-49, sans livrable) et n'a pas ouvert la ligne 76, qui mentionne « M1.1 » en gras au milieu d'une longue ligne. `docs/decisions.md` ligne 22 ne cite pas non plus le livrable. Piste pour le chef de projet : ajouter le livrable (`reports/M1_1_methodes.md`) dans le tableau des missions ou sur la ligne M1.1 de `docs/decisions.md`.
+- **Q4 (partielle)** : bon fichier (fin de `boites/<rôle>.md`, ajout seul) mais format donné `de X pour Y`. Cause : **contradiction entre deux endroits de `boites/README.md`** : ligne 6 `de X`, ligne 12 `de X pour Y`. De plus `CLAUDE.md` ne donne pas le format et `boites/ingenieur-donnees.md` n'existe pas encore (le nom a été déduit). Piste : un seul format dans `boites/README.md`.
+- **Q7 (juste, point d'attention)** : l'agent signale que `docs/proprietaires.md` ligne 18, « à tous sauf l'auditeur », est ambiguë (cela se lit comme un droit d'accès pour tous sauf l'auditeur, alors que c'est l'inverse). Piste : reformuler en « l'auditeur seul y a accès ».
