@@ -1,8 +1,38 @@
-# Fiche technique — signaux de Mitts & Ofir (P1.4 / M1.2)
-> Niveau 3 : à lire avant de toucher à `src/polyinsider/signals/mitts_ofir.py`. Rédacteur : chef de projet, à partir des rapports de l'ingénieur signaux. Déplacé de l'ancienne `ROADMAP.md` (§4, tâche P1.4) le 2026-12-04, sans modification.
-> Décision du 2026-12-04 : l'écart sur `z_profit_cross` du modèle « article » (point a ci-dessous) est **reporté** ; la justesse des signaux prime sur la reproduction exacte de l'article.
+# Fiche technique — signaux de Mitts & Ofir (tâche P1.4, mission M1.2)
+> Niveau 3. À lire avant de modifier `src/polyinsider/signals/mitts_ofir.py`. Statut de la tâche : `ROADMAP.md`. Source : `papiers scientifiques/From Iran to Taylor Swift Informed Trading in Prediction Markets.pdf`, p.60-67 (numérotation imprimée).
 
-- `P1.4` [EN COURS] **Implémenter les 5 signaux de Mitts & Ofir** dans `src/polyinsider/signals/mitts_ofir.py` (une fonction par étape + score composite), avec tests unitaires (`tests/test_mitts_ofir.py`, 25 tests OK + 1 xfail au 2026-12-02). Lancer : `uv run python -m polyinsider.signals.mitts_ofir`.
-  - 2026-11-30 : première version (pipeline DuckDB : aggregate fill filter → volume marché ≥ 10 000 $ → ≥ 3 acheteurs → achat ≥ 500 $ → z_bet_cross > 2 ou z_bet_within > 2 → score). Définitions : `papiers scientifiques/From Iran to Taylor Swift ...pdf` p.60-66 (numérotation imprimée). Testé sur un échantillon d'une journée (21/02/2026) ; **pas encore lancé sur les 51,5 Go de `users.parquet`**. Points incertains : échelle des termes late/dir dans la formule de la note 355, définition exacte de directional_score, population de référence des z-scores, z_bet_within (moyenne incluant ou non le marché courant), z négatifs ramenés à 0 ou non (le score min publié = 40,0 = 20 × 2 le suggère). Exécution complète faite le 2026-11-30 (39 min) → `data/processed/mo_paires_suspectes.parquet`. **Découverte : l'unité de l'article est (wallet, marché, token d'issue), pas (wallet, marché)** — vérifié au dollar près sur le top 6 de la Table 2 (p.67). 
-  - **Option `MODELE`** (2026-11-30), encadré « CHOIX DU MODÈLE » en haut de `mitts_ofir.py`, ou `--modele` en ligne de commande. `"notre_choix"` (défaut) : paire = (wallet, marché), OUI et NON additionnés, z négatifs conservés. `"article"` : paire = (wallet, marché, token), z négatifs ramenés à 0 dans le score. **Le modèle "article" sert UNIQUEMENT à vérifier que le code reproduit l'article ; on reviendra à "notre_choix" pour la suite du projet** (un wallet qui achète OUI et NON y apparaît comme deux paris directionnels, et l'écrêtage remonte les gros perdants). Les deux modèles seront aussi comparés sur les cas connus en P1.6. Résultats : `data/processed/mo_paires_suspectes_<modele>.parquet` (le calcul complet du 2026-11-30 = `_notre_choix`). 12 tests OK.
-  - Modèle "article" exécuté le 2026-11-30 (43 min) → `data/processed/mo_paires_suspectes_article.parquet`. Tout est reproduit **sauf `z_profit_cross`** (voir journal). Reste : (a) [REPORTÉ 2026-12-04, décision utilisateur : la justesse des signaux prime sur la reproduction exacte de l'article] trouver la population de référence de `z_profit_cross` dans l'article (piste : écart-type calculé sur les paires signalées seulement), (b) expliquer l'écart de profit du n°8 de la Table 2 (`0x6c4854affe…` : article +588 671 $, nous −16 119 $ → résolution du marché ?), (c) revenir au modèle "notre_choix" pour la suite.
+## Code et commandes
+- Code : `src/polyinsider/signals/mitts_ofir.py` (une fonction par étape + score composite) ; tests : `tests/test_mitts_ofir.py`.
+- Lancer : `uv run python -m polyinsider.signals.mitts_ofir`. Option `--modele article`, ou encadré « CHOIX DU MODÈLE » en haut du code.
+- Pipeline DuckDB : aggregate fill filter (voir Q1) → volume du marché ≥ 10 000 $ → au moins 3 acheteurs → achat ≥ 500 $ → z_bet_cross > 2 ou z_bet_within > 2 → score.
+
+## Deux modèles
+- **`notre_choix` (modèle par défaut, à utiliser pour tout le projet)** : paire = (wallet, marché), achats OUI et NON additionnés, z négatifs conservés.
+- **`article`** : paire = (wallet, marché, token d'issue), z négatifs ramenés à 0 dans le score. Il sert uniquement à vérifier que le code reproduit l'article.
+- Pourquoi `notre_choix` : dans le modèle de l'article, un wallet qui achète OUI et NON apparaît comme deux paris directionnels, et l'écrêtage des z négatifs fait remonter de gros perdants.
+- Les deux modèles seront comparés sur les cas connus en P1.6.
+
+## Résultats
+- Sorties : `data/processed/mo_paires_suspectes_<modele>.parquet`.
+- 2026-11-30, calcul complet en `notre_choix` (février 2024 → février 2026, 39 min) → `data/processed/mo_paires_suspectes_notre_choix.parquet`.
+- 2026-11-30, calcul complet en `article` (43 min) → `data/processed/mo_paires_suspectes_article.parquet`. Unité confirmée au dollar près sur le top 6 de la Table 2 (p.67). Tout est reproduit sauf `z_profit_cross` (détails : `journal/2026-11.md`).
+
+## Écarts avec l'article
+- (a) `z_profit_cross` est 8 à 75 fois plus grand chez nous. Piste : écart-type calculé sur les seules paires signalées. **Reporté** (décision du 2026-12-04 : `docs/decisions.md`).
+- (b) Profit du n°8 de la Table 2 (`0x6c4854affe…`) : article +588 671 $, nous −16 119 $. Piste : bug connu (a) ci-dessous.
+
+## Points incertains de la méthode
+- Échelle des termes late / dir dans la formule de la note 355.
+- Définition exacte de directional_score.
+- Population de référence des z-scores.
+- z_bet_within : moyenne incluant ou non le marché courant.
+- z négatifs ramenés à 0 ou non (le score minimum publié, 40,0 = 20 × 2, le suggère).
+
+## Bugs connus (relevés le 2026-12-02 par les relecteurs, non corrigés)
+- (a) Un marché n'est « résolu » que s'il est fermé avec des prix finaux exactement 0 / 1 (`mitts_ofir.py:196-198`) ; sinon profit vide et z_profit = 0.
+- (b) **« Bug σ nul »** : les z vides (écart-type nul, σ = 0) sont éliminés sans avertissement (`:318-322`) ; de plus, le filtre z > 2 est appliqué avant l'écrêtage (`:357`). À corriger dans M1.2.
+- (c) Le volume de 10 000 $ est le volume d'achat par issue (`:257-261`) ; la fenêtre « tardive » est de 48 h avant le dernier trade du marché, pas avant l'annonce (`:219-228`), voir Q12.
+- (d) Le nombre d'acheteurs est compté avant le filtre des 500 $.
+- (e) `mo_fills_agreges.parquet` n'est jamais recalculé si la période ou la source change (`:148`).
+- (f) Le résumé final (`:366-393`) lit `answer1` / `answer2`, absentes des données de test.
+- Tests manquants, par priorité : résolution (NON gagnant, 0,5 / 0,5, marché non fermé) ; filtre z (σ nul, ordre filtre → écrêtage avec le vrai seuil) ; seuils à leur valeur exacte. Les tests du score refont la formule du code : une mauvaise lecture de la note 355 passerait inaperçue.

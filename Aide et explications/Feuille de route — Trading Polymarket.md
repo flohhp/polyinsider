@@ -123,6 +123,8 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Journal
 
+- **6 déc. 2026** — 🔄 M0.1b. L'agent Opus a relevé 68 problèmes dans la mémoire : 14 contradictions, 11 textes périmés, 8 ambiguïtés, 10 informations difficiles à trouver et 25 doublons. Je les ai tous corrigés. Chaque information a maintenant un seul fichier de référence, les autres fichiers y renvoient, et les textes périmés sont partis dans le journal. Prochaine étape : Claude Code installe les règles corrigées, ajuste le contrôle automatique, refait un audit, puis trois agents neufs passent le quiz de 30 questions.
+
 - **6 déc. 2026** — 🔄 M0.1b démarrée. J'ai écrit 30 questions de contrôle, dont les réponses restent chez moi, hors de ton dossier. Le brief de la première partie est prêt : archiver les missions terminées, faire auditer toute la mémoire par un agent Opus qui ne peut que lire, et créer le contrôle automatique.
 
 - **5 déc. 2026** — Tu as validé les principes de la fiabilisation de la mémoire, sous le nom **M0.1b**, comme suite de M0.1. M0.1 reste donc en cours et sera validée avec M0.1b. Les principes : une seule version de chaque information, pas de texte périmé dans les fichiers lus par les agents, archivage des missions terminées, contrôle automatique à chaque modification, et un grand quiz dont les réponses restent cachées aux agents.
