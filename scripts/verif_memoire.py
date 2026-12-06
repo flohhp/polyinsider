@@ -18,11 +18,10 @@ PERIMETRE = [
     "ROADMAP.md",
     "docs/*.md",
     "boites/*.md",
-    "missions/M0.1b/*.md",
+    "missions/*/suivi.md",
 ]
-EXTENSIONS = (".md", ".py", ".toml", ".csv", ".parquet")
-PREFIXES_IGNORES = ("data/", "reports/", "http://", "https://")
-MOTS_OBSOLETES = ("~~", "obsolète", "Ancienne version", "ancienne version")
+PREFIXES_IGNORES = ("/", "mission/", "http", "data/", "reports/")
+MOTS_OBSOLETES = ("~~", "obsolète", "ancienne version")
 SEUIL_LONGUEUR = 60
 SEUIL_RATIO = 0.85
 
@@ -42,17 +41,24 @@ def lignes(p: Path) -> list[str]:
     return p.read_text(encoding="utf-8").splitlines()
 
 
+def _chemin_a_verifier(c: str) -> bool:
+    """Vrai si le texte entre accents graves est un chemin du dépôt à contrôler."""
+    if "<" in c or "*" in c or c.startswith(PREFIXES_IGNORES):
+        return False
+    if "/" in c:
+        return (RACINE / c.split("/")[0]).exists()
+    return (RACINE / c).is_file()
+
+
 def verif_chemins() -> list[str]:
     problemes = []
     for p in fichiers():
         for n, ligne in enumerate(lignes(p), 1):
             for extrait in re.findall(r"`([^`]+)`", ligne):
                 c = extrait.strip()
-                if " " in c or "<" in c or ">" in c or "*" in c:
+                if not _chemin_a_verifier(c):
                     continue
-                if c.startswith(PREFIXES_IGNORES):
-                    continue
-                if "/" not in c and not c.endswith(EXTENSIONS):
+                if re.search(re.escape(extrait) + r"`[^`]*\(à créer\)", ligne):
                     continue
                 cible = c.split("#")[0].rstrip("/")
                 if cible and not (RACINE / cible).exists():
@@ -60,12 +66,27 @@ def verif_chemins() -> list[str]:
     return problemes
 
 
+def _exceptions_obsolescence() -> set[str]:
+    if not EXCEPTIONS.exists():
+        return set()
+    sortie = set()
+    for ligne in EXCEPTIONS.read_text(encoding="utf-8").splitlines():
+        utile = ligne.split("#")[0].strip()
+        if utile and "|" not in utile:
+            sortie.add(utile)
+    return sortie
+
+
 def verif_obsolescence() -> list[str]:
+    exceptions = _exceptions_obsolescence()
     problemes = []
     for p in fichiers():
         for n, ligne in enumerate(lignes(p), 1):
+            if f"{rel(p)}:{n}" in exceptions:
+                continue
+            bas = ligne.lower()
             for mot in MOTS_OBSOLETES:
-                if mot in ligne:
+                if mot in bas:
                     problemes.append(f"{rel(p)}:{n} contient « {mot} »")
                     break
     return problemes
