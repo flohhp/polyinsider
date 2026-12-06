@@ -39,7 +39,8 @@ Le détail (rôle, modèle, importance, dépendances) est sur le tableau blanc, 
 |---|---|---|
 | M0.0 | Concevoir l'architecture multi-agents (P0.9) | En cours |
 | M0.7 | Adopter le multi-agents : fusion dans `main` | Fait ✔ |
-| M0.1 | Restructurer la mémoire (CLAUDE.md court, règles, propriété, hooks) | En cours |
+| M0.1 | Restructurer la mémoire (CLAUDE.md court, règles, propriété, hooks) | En cours (validée avec M0.1b) |
+| M0.1b | Fiabiliser la mémoire : source unique, archives hors des niveaux 1–3, contrôle automatique des doublons, audit Opus, quiz de 30 questions à réponses cachées | En cours |
 | M0.2 | Fiches de rôle `.claude/agents` (P0.6) | À faire |
 | M0.3 | Contrats de données entre thèmes | À faire |
 | M0.4 | Client API avec cache (P0.8) | À faire |

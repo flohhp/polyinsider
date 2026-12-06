@@ -2,6 +2,15 @@
 > Niveau 3. Rédacteur : chef de projet, uniquement des décisions validées par l'utilisateur, datées. Le détail des discussions est sur le tableau blanc (https://claude.ai/artifact/T5e7c6gnz5LDs3MtfX2SSn) et dans `journal/`.
 > **Règle** : une décision qui touche une tâche est aussi reportée sur cette tâche dans `ROADMAP.md`, pour qu'aucun agent ne trouve deux versions différentes.
 
+## 2026-12-05
+- **M0.1b** (suite de M0.1 ; M0.1 sera validée en même temps) : principes validés pour fiabiliser la mémoire.
+  - **Source unique** : chaque type d'information a un seul fichier de référence ; ailleurs, seulement un renvoi, jamais une copie.
+  - **Pas de texte périmé dans les niveaux 1 à 3** : l'obsolète part dans `journal/`, il n'est pas barré sur place.
+  - **Une information = une ligne courte**.
+  - **Missions terminées archivées** dans `journal/missions/<ID>/` (niveau 4).
+  - **Contrôle automatique** `scripts/verif_memoire.py`, lancé avec `uv run pytest` : chemins existants, aucune trace d'obsolescence, aucune quasi-copie entre fichiers, aucune mission terminée dans `missions/`.
+  - **Quiz** : les réponses attendues ne sont jamais écrites dans le dépôt (elles restent chez le chef de projet) ; tout échec est diagnostiqué et corrigé.
+- **Critère des quiz** : 100 % de bonnes réponses ; toute erreur est traitée comme un défaut de la mémoire.
 ## 2026-12-04
 - **Multi-agents adopté** comme nouvelle direction du projet ; `essai-multi-agents` fusionnée dans `main` (M0.7). Sauvegarde : tag `avant-multi-agents` + zip.
 - **Pilotage** : chef de projet = le chat du projet claude.ai (plans, briefs, mémoire commune, décisions avec l'utilisateur) ; coordinateur = session principale Claude Code, Sonnet (exécute les briefs, lance les agents, fusionne si tests OK, rend compte).

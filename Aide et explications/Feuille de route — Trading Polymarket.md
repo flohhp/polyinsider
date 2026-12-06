@@ -123,6 +123,18 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Journal
 
+- **6 déc. 2026** — 🔄 M0.1b démarrée. J'ai écrit 30 questions de contrôle, dont les réponses restent chez moi, hors de ton dossier. Le brief de la première partie est prêt : archiver les missions terminées, faire auditer toute la mémoire par un agent Opus qui ne peut que lire, et créer le contrôle automatique.
+
+- **5 déc. 2026** — Tu as validé les principes de la fiabilisation de la mémoire, sous le nom **M0.1b**, comme suite de M0.1. M0.1 reste donc en cours et sera validée avec M0.1b. Les principes : une seule version de chaque information, pas de texte périmé dans les fichiers lus par les agents, archivage des missions terminées, contrôle automatique à chaque modification, et un grand quiz dont les réponses restent cachées aux agents.
+
+- **5 déc. 2026** — ✅ (à valider) M0.1 est terminée et fusionnée dans `main`. Après corrections, les agents neufs ont eu 5/5 et 10/10. Je t'ai proposé une mission M0.8 pour supprimer à la source les erreurs de recherche dans la mémoire (doublons, textes périmés, réponses du quiz visibles par les agents), avec un contrôle automatique et un grand quiz de vérification.
+
+- **5 déc. 2026** — Au quiz à 10 questions, un agent neuf a eu 9/10 : il n'a pas trouvé le livrable de M1.1, et il a hésité sur le format des messages, parce que deux formats coexistaient. J'ai corrigé ces deux défauts, ainsi qu'une phrase ambiguë sur l'accès aux données de test. On refait les deux quiz avant la fusion.
+
+- **5 déc. 2026** — 🔄 M0.1, étape 5 : le garde-fou fonctionne en conditions réelles, et la mémoire chargée par chaque agent au démarrage est passée de 18 900 à 1 400 tokens, 13 fois moins. Au quiz, un agent neuf s'est trompé sur une question sur 5, parce que la ROADMAP donnait encore l'ancienne définition du go / no-go. Tu as relevé l'exigence à 5/5. J'ai corrigé la ROADMAP et ajouté une règle : toute décision est aussi reportée sur la tâche concernée. Un second quiz complet suivra avant la fusion.
+
+- **5 déc. 2026** — 🔄 M0.1, étape 4 faite. Claude Code a installé les règles qui se chargent selon le dossier, les trois procédures (feuilles de route, rapport, brief) et le garde-fou qui refuse une écriture hors de sa zone, avec ses tests (31 tests réussis). Il reste l'étape 5 : tester le garde-fou en conditions réelles, mesurer le gain en tokens et vérifier qu'un agent neuf trouve seul les informations. Puis la fusion dans `main`, si tu la valides.
+
 - **5 déc. 2026** — 🔄 M0.1 : un agent relecteur a contrôlé la nouvelle mémoire. Rien n'est perdu et aucun lien n'est cassé. Il a relevé quelques incohérences, que j'ai corrigées : le trading réel est bien en phase P5, des renvois vers d'anciennes sections, la tâche P1.1 réécrite selon la nouvelle M1.1, et deux lettres manquantes dans un brouillon.
 
 - **4 déc. 2026** — 🔄 M0.1, étapes 2 et 3 faites. Mesure de départ : chaque agent chargeait environ 19 000 tokens de mémoire au démarrage, presque tous venant de la ROADMAP. J'ai écrit la nouvelle mémoire sur la branche `mission/M0.1`. Le CLAUDE.md fait maintenant 40 lignes, sans charger la ROADMAP, et la ROADMAP est quatre fois plus courte. Le reste est rangé dans `docs/` (ressources, pièges, décisions, carte des zones, fiche Mitts & Ofir), le journal dans `journal/`, et les messages dans `boites/`. Prochaine étape : Claude Code fait relire tout ça par un agent, puis crée les règles, les procédures et le garde-fou qui empêche d'écrire hors de sa zone (brief `missions/M0.1/brief-etape4.md`).
