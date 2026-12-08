@@ -1,7 +1,7 @@
 # Rapport M0.1b — partie B
 
 ## 1. Exécutant, date, statut
-Coordinateur Claude Code (Sonnet), 2026-12-06 → 2026-12-08. Statut : **terminée**, fusionnée dans `main` (`18e61bb`). Push et suppression de la branche : en attente de l'accord de l'utilisateur.
+Coordinateur Claude Code (Sonnet), 2026-12-06 → 2026-12-08. Statut : **terminée**, fusionnée dans `main` (`18e61bb`). Poussée sur `origin/main` (`b247bf9`) ; branche `mission/M0.1b` supprimée en local (jamais poussée sur `origin`).
 
 ## 2. Ce qui a été fait
 - Étape 0 : inventaire conforme au brief. `dd1a393` M0.1b: corrections du chef de projet (B1).
@@ -38,5 +38,4 @@ Coordinateur Claude Code (Sonnet), 2026-12-06 → 2026-12-08. Statut : **termin�
 `missions/M0.1b/brief-partie-B.md`, `scripts/verif_memoire.py`, `scripts/verif_memoire_exceptions.txt`, `tests/test_memoire.py`, `.claude/agents/auditeur-memoire.md`, `ROADMAP.md` (lignes 74, 86, 123), `docs/proprietaires.md` (ligne 20), `docs/ressources.md` (ligne 29), `missions/M0.1b/suivi.md`, diff des fichiers du chef de projet (stat seulement).
 
 ## 8. Questions ouvertes
-- Remplacer `data/` par `/data/` dans `.gitignore` (hors de mon périmètre) ?
-- Pousser `main` vers `origin` et supprimer la branche `mission/M0.1b` ?
+- Aucune : `.gitignore` corrigé par le chef de projet (`/data/`, commit `b247bf9`), vérifié par `git check-ignore`.
