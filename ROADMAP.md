@@ -120,5 +120,5 @@ Tâches sans mission pour l'instant : P3.1 et P5.
 
 ### P5 — Trading réel (hors de France uniquement)
 - `P5.1` [A FAIRE] Portefeuille dédié, fonds limités, Session Keys, `SecureClient` du SDK (règles sur les clés : `CLAUDE.md`).
-- `P5.2` [A FAIRE] Vérification géographique avant chaque ordre (`GET https://polymarket.com/api/geoblock`). Cas de la France : Q22 dans `docs/pieges.md`.
+- `P5.2` [A FAIRE] Vérification géographique avant chaque ordre (route : `docs/ressources.md`). Cas de la France : Q22 dans `docs/pieges.md`.
 - `P5.3` [A FAIRE] Garde-fous : taille max par trade, perte max journalière, coupe-circuit manuel.
