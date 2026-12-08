@@ -123,6 +123,8 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Journal
 
+- **6 déc. 2026** — 🔄 M0.1b. Le second audit a trouvé 39 problèmes au lieu de 68, presque tous mineurs : des précisions manquantes et de petits doublons. Je les ai corrigés. Le tableau des missions de la ROADMAP est maintenant complet : pour chaque mission, ses tâches, son importance et ses dépendances. Il reste à installer ces corrections, puis à faire passer le quiz de 30 questions.
+
 - **6 déc. 2026** — 🔄 M0.1b. L'agent Opus a relevé 68 problèmes dans la mémoire : 14 contradictions, 11 textes périmés, 8 ambiguïtés, 10 informations difficiles à trouver et 25 doublons. Je les ai tous corrigés. Chaque information a maintenant un seul fichier de référence, les autres fichiers y renvoient, et les textes périmés sont partis dans le journal. Prochaine étape : Claude Code installe les règles corrigées, ajuste le contrôle automatique, refait un audit, puis trois agents neufs passent le quiz de 30 questions.
 
 - **6 déc. 2026** — 🔄 M0.1b démarrée. J'ai écrit 30 questions de contrôle, dont les réponses restent chez moi, hors de ton dossier. Le brief de la première partie est prêt : archiver les missions terminées, faire auditer toute la mémoire par un agent Opus qui ne peut que lire, et créer le contrôle automatique.

@@ -1,12 +1,13 @@
-# Pièges et questions à surveiller (Q1 à Q24)
+# Pièges et questions à surveiller
 > Niveau 3. Un nouveau piège se signale dans le rapport de mission ; le chef de projet l'ajoute ici.
 
-Format : `Qn` [OUVERTE | TRAITEE | NON APPLICABLE] — description — phase concernée — piste.
+Format : `Qn` [OUVERTE | TRAITEE | NON APPLICABLE] **titre** — phase(s) concernée(s). Description, puis piste.
 
 ### Données et mécanique on-chain
-- `Q1` [TRAITEE] **Agrégation des fills (aggregate fill filter)** — P1. Un seul ordre taker peut être exécuté contre plusieurs makers et générer plusieurs événements `OrderFilled` dans la même transaction (plus un `OrdersMatched`). Compter chaque fill comme un trade séparé fausse la taille des paris, le nombre de trades et le timing, et peut compter deux fois le volume (côté maker et côté taker). Piste : agréger par (tx hash, taker, token), utiliser `OrdersMatched` comme référence côté taker, et vérifier la méthode utilisée par chaque papier.
+- `Q1` [OUVERTE] **Agrégation des fills (aggregate fill filter)** — P1. Un seul ordre taker peut être exécuté contre plusieurs makers et générer plusieurs événements `OrderFilled` dans la même transaction (plus un `OrdersMatched`). Compter chaque fill comme un trade séparé fausse la taille des paris, le nombre de trades et le timing, et peut compter deux fois le volume (côté maker et côté taker). Piste : agréger par (tx hash, taker, token), utiliser `OrdersMatched` comme référence côté taker, et vérifier la méthode utilisée par chaque papier.
   - Résultat du 2026-11-30 : dans users.parquet (dataset wilsonwangwang/Polymarket_data_fixed), les lignes `role='taker'` SONT les aggregate fills (1 par transaction, quantité = somme des fills makers dans 99,9 % des cas, prix = moyenne pondérée). 
   - Mitts & Ofir (p.61, notes 350-352) ne gardent que celles-ci : les fills makers sont exclus.
+  - Statut : traité pour Mitts & Ofir ; méthode des autres papiers à vérifier dans M1.1.
 - `Q2` [OUVERTE] **Sens du trade mal classé** — P1. Le papier Polymarket-v1 montre que la classification acheteur / vendeur et maker / taker est souvent erronée, ce qui biaise les mesures d'informed trading. Lire sa méthode de correction avant d'utiliser le dataset.
 - `Q3` [OUVERTE] **Un acteur, plusieurs adresses** — P3 (noté par l'utilisateur). Les initiés peuvent répartir leurs paris sur plusieurs wallets (ex. les 3 wallets Maduro). Il faudra relier les adresses : même source de financement, transferts entre elles, retraits vers la même adresse, timing quasi simultané, mêmes marchés. Conséquence : l'analyse par wallet seul sous-estime la taille réelle et la concentration.
 - `Q4` [OUVERTE] **Wallet proxy vs EOA** — P1. Sur Polymarket, l'utilisateur trade via un proxy wallet / deposit wallet distinct de son adresse de signature (EOA). Bien distinguer les deux pour l'âge du wallet et l'origine des fonds.

@@ -7,24 +7,24 @@ L'utilisateur décide. Il ne code qu'en Python et apprend : explique brièvement
 - Depuis la France, `*.polymarket.com` est bloqué : si une requête Polymarket échoue (timeout, erreur TLS, page de blocage), demande d'abord à l'utilisateur si son VPN US est actif.
 - Lancer avec `uv run ...`, ajouter une dépendance avec `uv add ...`, jamais `pip install`.
 - Aucun trading réel et aucun `SecureClient` avant la phase P5. Ne jamais écrire ni commiter de clé privée, ni dans le code, ni dans les logs, ni dans Git ; les secrets vont dans `.env`.
-- `data/raw/` : lecture seule. Données nettoyées → `data/processed/`, en Parquet.
+- Données nettoyées : `data/processed/`, en Parquet.
 - Relis un fichier juste avant de le modifier, ne l'écrase jamais depuis une version en mémoire : l'utilisateur, le chef de projet et d'autres agents l'écrivent aussi.
-- Tu n'écris que dans les zones attribuées à ton rôle, et certaines lectures sont interdites (`.env`, `_sauvegardes/`, données de test réservées) : carte complète dans `docs/proprietaires.md`.
+- Tu n'écris que dans les zones attribuées à ton rôle, et certains fichiers sont interdits en lecture : les deux listes sont dans `docs/proprietaires.md`.
 
 ## Comment on travaille
-- Le chef de projet (le chat claude.ai) écrit les briefs et tient la mémoire commune ; le coordinateur (session principale de Claude Code) exécute les briefs et lance les sous-agents.
+- Le chef de projet (le chat claude.ai) écrit les briefs et la mémoire commune ; le coordinateur (session principale de Claude Code) exécute les briefs, lance les sous-agents et installe dans `.claude/` ce que le chef de projet a rédigé. Détail des rôles : `docs/decisions.md`.
 - Chaque mission a un brief `missions/<ID>/brief*.md` (modèle : skill `brief-de-mission`) : suis-le et arrête-toi à chaque ⏸ pour attendre l'accord de l'utilisateur.
-- Rends compte dans `missions/<ID>/rapport*.md` (skill `rapport-de-mission`). Ne modifie ni `ROADMAP.md`, ni `docs/`, ni `journal/`, ni la feuille de route humaine : le chef de projet les met à jour à partir de ton rapport.
+- Rends compte dans `missions/<ID>/rapport*.md` (skill `rapport-de-mission`). Ne modifie pas la mémoire commune (liste des fichiers : `docs/proprietaires.md`) : le chef de projet la met à jour à partir de ton rapport.
 - Une question pour un autre rôle se dépose dans `boites/` (règles et format : `boites/README.md`).
 - Qui vérifie quel résultat : `docs/decisions.md` (règle « vérification »).
 
 ## Git
 - Une branche par mission (`mission/<ID>`), petits commits préfixés par l'ID (`M1.5: ...`).
-- Fusion dans `main` par le coordinateur, seulement si `uv run pytest` passe, si le relecteur est d'accord et, pour une mission critique, si l'utilisateur l'accepte.
+- Fusion dans `main` par le coordinateur, seulement si `uv run pytest` passe et si la vérification prévue par `docs/decisions.md` (règle « Vérification ») est faite.
 - `git push` est toujours proposé et accepté par l'utilisateur. Jamais `--force`, `reset --hard`, `rebase` ou `clean` sans son accord.
 
 ## Où trouver quoi
-La mémoire a 4 niveaux : (1) ce fichier, lu par tous au démarrage ; (2) règles par dossier (`.claude/rules/`) et skills, chargées automatiquement quand elles servent ; (3) fichiers ci-dessous, à ouvrir seulement si ta mission en a besoin ; (4) `journal/`, archive à ne lire que pour un besoin précis.
+La mémoire a 4 niveaux : (1) ce fichier, lu par tous au démarrage ; (2) règles par dossier (`.claude/rules/`), skills (`.claude/skills/`) et fiches de rôle (`.claude/agents/`), chargées automatiquement quand elles servent ; (3) fichiers ci-dessous et `boites/`, à ouvrir seulement si ta mission en a besoin ; (4) `journal/`, archive à ne lire que pour un besoin précis.
 Chaque information a **un seul fichier de référence** (colonne de droite) ; ailleurs, on ne trouve qu'un renvoi.
 
 | Besoin | Fichier de référence |
@@ -33,7 +33,7 @@ Chaque information a **un seul fichier de référence** (colonne de droite) ; ai
 | Décisions validées par l'utilisateur, organisation, vérification, budget | `docs/decisions.md` |
 | Qui écrit où, lectures interdites | `docs/proprietaires.md` |
 | Stack, dépôt, routes et limites de l'API, papiers, jeux de données | `docs/ressources.md` |
-| Pièges connus Q1–Q24 | `docs/pieges.md` |
+| Pièges connus (Q…) | `docs/pieges.md` |
 | Signaux Mitts & Ofir : modèle par défaut, résultats, bugs connus | `docs/signaux-mitts-ofir.md` |
 | Ta mission | `missions/<ID>/` |
 
