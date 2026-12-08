@@ -11,7 +11,7 @@ wheels/
 
 
 # Données (fichiers volumineux, jamais sur GitHub)
-data/
+/data/
 
 # Secrets (clés, mots de passe)
 .env
