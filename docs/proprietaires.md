@@ -20,7 +20,7 @@
 | `src/polyinsider/*.py` (modules de premier niveau, ex. client d'API), `src/polyinsider/data/`, et leurs tests | ingénieur données |
 | `data/processed/` | le producteur désigné par le contrat de données (M0.3) |
 | `data/raw/` | personne (lecture seule) |
-| `reports/` | l'exécutant de la mission ; un fichier par livrable, nommé comme dans `ROADMAP.md` |
+| `reports/` (livrables des missions : analyses, tableaux, figures ; le compte rendu de la mission, lui, va dans `missions/<ID>/rapport*.md`) | l'exécutant de la mission ; un fichier par livrable, nommé comme dans `ROADMAP.md` |
 | `boites/` | exception : voir en-tête |
 
 ## Lecture interdite

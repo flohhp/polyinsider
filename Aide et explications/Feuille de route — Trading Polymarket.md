@@ -123,6 +123,8 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Journal
 
+- **8 déc. 2026** — 🔄 M0.1b : quiz réussi, **30/30**. Trois agents neufs ont trouvé seuls, dans la mémoire, la bonne réponse aux 30 questions. Ils ont signalé deux points, que j'ai traités : une confusion possible entre le compte rendu d'une mission et ses livrables, et une ancienne version du CLAUDE.md restée dans la session de Claude Code. Il reste la fusion dans `main`, que tu dois accepter, le rapport, puis ta validation de M0.1 et M0.1b ensemble.
+
 - **6 déc. 2026** — 🔄 M0.1b. Le second audit a trouvé 39 problèmes au lieu de 68, presque tous mineurs : des précisions manquantes et de petits doublons. Je les ai corrigés. Le tableau des missions de la ROADMAP est maintenant complet : pour chaque mission, ses tâches, son importance et ses dépendances. Il reste à installer ces corrections, puis à faire passer le quiz de 30 questions.
 
 - **6 déc. 2026** — 🔄 M0.1b. L'agent Opus a relevé 68 problèmes dans la mémoire : 14 contradictions, 11 textes périmés, 8 ambiguïtés, 10 informations difficiles à trouver et 25 doublons. Je les ai tous corrigés. Chaque information a maintenant un seul fichier de référence, les autres fichiers y renvoient, et les textes périmés sont partis dans le journal. Prochaine étape : Claude Code installe les règles corrigées, ajuste le contrôle automatique, refait un audit, puis trois agents neufs passent le quiz de 30 questions.
