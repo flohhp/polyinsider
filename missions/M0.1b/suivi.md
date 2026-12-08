@@ -11,4 +11,4 @@
 - [x] B2a. Second audit Opus → `audit-2.md` — coordinateur
 - [x] B2b. Corrections du second audit — chef de projet — 2026-12-06 — voir `journal/2026-12.md` ; suite : étape 3c de `brief-partie-B.md`
 - [x] B2c. Quiz de 30 questions (3 agents Haiku neufs × 10), corrigé par le chef de projet ; critère 30/30 — coordinateur
-- [ ] B3. Fusion dans `main` (accord de l'utilisateur) — coordinateur
+- [x] B3. Fusion dans `main` (accord de l'utilisateur) — coordinateur
