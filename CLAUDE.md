@@ -12,7 +12,7 @@ L'utilisateur décide. Il ne code qu'en Python et apprend : explique brièvement
 - Tu n'écris que dans les zones attribuées à ton rôle, et certains fichiers sont interdits en lecture : les deux listes sont dans `docs/proprietaires.md`.
 
 ## Comment on travaille
-- Le chef de projet (le chat claude.ai) écrit les briefs et la mémoire commune ; le coordinateur (session principale de Claude Code) exécute les briefs, lance les sous-agents et installe dans `.claude/` ce que le chef de projet a rédigé. Détail des rôles : `docs/decisions.md`.
+- Le chef de projet (le chat claude.ai) écrit les briefs et la mémoire commune ; le coordinateur (session principale de Claude Code) exécute les briefs, lance les sous-agents et installe dans `.claude/` ce que le chef de projet a rédigé. Rôles et modèles : `docs/architecture.md`.
 - Chaque mission a un brief `missions/<ID>/brief*.md` (modèle : skill `brief-de-mission`) : suis-le et arrête-toi à chaque ⏸ pour attendre l'accord de l'utilisateur.
 - Rends compte dans `missions/<ID>/rapport*.md` (skill `rapport-de-mission`). Ne modifie pas la mémoire commune (liste des fichiers : `docs/proprietaires.md`) : le chef de projet la met à jour à partir de ton rapport.
 - Une question pour un autre rôle se dépose dans `boites/` (règles et format : `boites/README.md`).
@@ -31,6 +31,7 @@ Chaque information a **un seul fichier de référence** (colonne de droite) ; ai
 |---|---|
 | Objectifs, phases P0–P5, tâches et missions : statut, livrable | `ROADMAP.md` |
 | Décisions validées par l'utilisateur, organisation, vérification, budget | `docs/decisions.md` |
+| Rôles, modèles, échanges de données entre thèmes | `docs/architecture.md` |
 | Qui écrit où, lectures interdites | `docs/proprietaires.md` |
 | Stack, dépôt, routes et limites de l'API, papiers, jeux de données | `docs/ressources.md` |
 | Pièges connus (Q…) | `docs/pieges.md` |

@@ -1,6 +1,6 @@
 # Feuille de route — Trading Polymarket
 
-*Mise à jour : 4 décembre 2026*
+*Mise à jour : 8 décembre 2026*
 
 Version lisible de `ROADMAP.md` (la version pour Claude Code, à la racine du projet). Les deux sont tenues à jour ensemble, par Claude (chat), par Claude Code et par toi.
 Astuce : dans VS Code, ouvre ce fichier puis `Ctrl+Shift+V` pour l'afficher mis en forme.
@@ -30,7 +30,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Où on en est
 
-**Prochaine étape** : finir P0 (sous-agents, GitHub), puis la lecture ciblée des papiers (P1.1).
+**Prochaine étape** : M0.2, écrire les fiches de rôle des agents. Ensuite, les contrats de données (M0.3), l'échantillon de test réservé (M0.5) et le recensement des méthodes statistiques dans les papiers (M1.1).
 
 ### P0 — Outils
 
@@ -122,6 +122,10 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - Jamais de clé privée dans le code ni sur GitHub.
 
 ## Journal
+
+- **8 déc. 2026** — ✅ Tu as validé M0.0 (architecture), M0.1 et M0.1b (mémoire). La phase de mise en place de la mémoire est close ; prochaine mission : M0.2, les fiches de rôle.
+
+- **8 déc. 2026** — ✅ (à valider) M0.1 et M0.1b sont terminées, fusionnées dans `main` et envoyées sur GitHub. La mémoire a un seul fichier de référence par information, un contrôle automatique la vérifie à chaque `pytest`, et des agents neufs y trouvent seuls la bonne réponse (30/30). L'architecture multi-agents du tableau blanc est maintenant aussi dans ton dossier, `docs/architecture.md` : c'est le fichier que liront les agents. ✅ (à valider) M0.0, la conception de l'architecture, est donc terminée. Prochaine mission : M0.2, les fiches de rôle.
 
 - **8 déc. 2026** — 🔄 M0.1b : quiz réussi, **30/30**. Trois agents neufs ont trouvé seuls, dans la mémoire, la bonne réponse aux 30 questions. Ils ont signalé deux points, que j'ai traités : une confusion possible entre le compte rendu d'une mission et ses livrables, et une ancienne version du CLAUDE.md restée dans la session de Claude Code. Il reste la fusion dans `main`, que tu dois accepter, le rapport, puis ta validation de M0.1 et M0.1b ensemble.
 

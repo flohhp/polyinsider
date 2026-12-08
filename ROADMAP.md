@@ -33,14 +33,14 @@
 
 ## 2. Missions (identifiants M…)
 
-Vue d'ensemble pour l'utilisateur : tableau blanc https://claude.ai/artifact/T5e7c6gnz5LDs3MtfX2SSn (rôles, modèles). Ce tableau-ci est la référence pour les agents.
+Vue d'ensemble pour l'utilisateur : tableau blanc https://claude.ai/artifact/T5e7c6gnz5LDs3MtfX2SSn. Rôle et modèle de chaque mission : `docs/architecture.md`. Ce tableau-ci est la référence pour l'intitulé, le statut et les dépendances.
 
 | ID | Mission | Tâches | Importance | Dépend de | Statut |
 |---|---|---|---|---|---|
-| M0.0 | Concevoir l'architecture multi-agents | P0.9 | Critique | — | En cours |
+| M0.0 | Concevoir l'architecture multi-agents | P0.9 | Critique | — | Fait ✔ (`docs/architecture.md`) |
 | M0.7 | Adopter le multi-agents : fusion de la branche d'essai dans `main` | P0.9 | Critique | — | Fait ✔ |
-| M0.1 | Restructurer la mémoire (CLAUDE.md court, règles par dossier, carte de propriété, hook de zone générique) | — | Critique | M0.7 | Fait, à valider (validation en même temps que M0.1b) |
-| M0.1b | Fiabiliser la mémoire (principes : `docs/decisions.md`, 2026-12-05) | — | Critique | M0.1 | En cours |
+| M0.1 | Restructurer la mémoire (CLAUDE.md court, règles par dossier, carte de propriété, hook de zone générique) | — | Critique | M0.7 | Fait ✔ |
+| M0.1b | Fiabiliser la mémoire (principes : `docs/decisions.md`, 2026-12-05) | — | Critique | M0.1 | Fait ✔ |
 | M0.2 | Fiches de rôle avec leur hook de zone, routine et hook de fin de session Git | P0.6 | Critique | M0.1b | À faire |
 | M0.3 | Contrats de données entre thèmes (formats, hash des entrées) | — | Critique | M0.1 | À faire |
 | M0.4 | Client API avec cache | P0.8 | Importante | — | À faire |
