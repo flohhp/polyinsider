@@ -1,19 +1,29 @@
 # Carte de propriété : qui écrit où
-> Niveau 3. Rédacteur : chef de projet (+ l'utilisateur). Règle 2 de l'architecture : un fichier, un rédacteur. Tout le monde peut lire, sauf exceptions ci-dessous. Version 1 du 2026-12-04, à compléter par M0.2 (rôles) et M0.3 (contrats de données).
+> Niveau 3. Règle : un fichier, un rédacteur. Deux exceptions seulement : `missions/<ID>/suivi.md` (chaque étape est cochée par son responsable, le premier nommé sur la ligne) et `boites/` (tout le monde, en ajout seul ; format : `boites/README.md`). Tout le monde peut lire, sauf la section « Lecture interdite ». À compléter par M0.2 (noms des rôles) et M0.3 (contrats de données).
+>
+> **Mémoire commune** = `CLAUDE.md`, `ROADMAP.md`, `docs/`, `journal/`, la feuille de route humaine et le contenu de `.claude/rules/` et `.claude/skills/`.
 
-| Zone | Rédacteur unique |
+| Zone | Rédacteur |
 |---|---|
-| `CLAUDE.md`, `ROADMAP.md`, `docs/`, `journal/`, `missions/*/brief*.md`, `Aide et explications/Feuille de route — Trading Polymarket.md` | chef de projet (+ utilisateur) |
-| `missions/<ID>/rapport.md`, `missions/<ID>/suivi.md` | l'exécutant de la mission (le chef de projet coche ses propres étapes dans `suivi.md`) |
-| `.claude/` (règles, skills, hooks, agents, réglages) | coordinateur, seulement sur brief validé (+ utilisateur) |
-| `src/polyinsider/signals/` et ses tests | 1c ingénieur signaux |
-| code de données et d'API, ses tests | ingénieur données |
+| `CLAUDE.md`, `ROADMAP.md`, `docs/`, `journal/` (sauf `journal/missions/`) | chef de projet (+ utilisateur) |
+| `journal/missions/` (dossiers des missions validées) | coordinateur, qui les y déplace à la demande du chef de projet |
+| `Aide et explications/Feuille de route — Trading Polymarket.md` (feuille de route humaine) | chef de projet (+ utilisateur) |
+| reste de `Aide et explications/` (PDF et notes) | utilisateur seul |
+| `missions/<ID>/brief*.md` | chef de projet |
+| `missions/<ID>/sous-agents/` (briefs des sous-agents d'une mission) | l'agent qui lance ces sous-agents |
+| `missions/<ID>/suivi.md` | exception : voir en-tête |
+| autres fichiers de `missions/<ID>/` (rapports, audits, résultats) | l'exécutant de la mission |
+| `.claude/rules/`, `.claude/skills/` | contenu rédigé par le chef de projet, installé par le coordinateur sur brief validé |
+| reste de `.claude/` (hooks, fiches de rôle, réglages) | coordinateur, seulement sur brief validé (+ utilisateur) |
+| `scripts/` | coordinateur, seulement sur brief validé |
+| `src/polyinsider/signals/` et ses tests | ingénieur signaux |
+| `src/polyinsider/*.py` (modules de premier niveau, ex. client d'API), `src/polyinsider/data/`, et leurs tests | ingénieur données |
 | `data/processed/` | le producteur désigné par le contrat de données (M0.3) |
 | `data/raw/` | personne (lecture seule) |
-| `reports/` | l'auteur de la mission, un fichier par mission |
-| `boites/<rôle>.md` | tout le monde, **ajout seul** |
+| `reports/` (livrables des missions : analyses, tableaux, figures ; le compte rendu de la mission, lui, va dans `missions/<ID>/rapport*.md`) | l'exécutant de la mission ; un fichier par livrable, nommé comme dans `ROADMAP.md` |
+| `boites/` | exception : voir en-tête |
 
 ## Lecture interdite
 - `.env` : à tous les agents.
-- Données de test réservées (emplacement fixé par M0.5) : **seul l'auditeur peut les lire** ; lecture interdite à tous les autres agents.
 - `_sauvegardes/` : à tous les agents.
+- Données de test réservées (emplacement fixé par M0.5) : **seul l'auditeur de backtest peut les lire** ; lecture interdite à tous les autres agents.

@@ -1,40 +1,42 @@
 # CLAUDE.md — polyinsider
 
-Projet : détecter sur Polymarket les paris pris avec une information privilégiée (*informed trading*), puis mesurer s'il est rentable de les copier (copy-trading, uniquement *taker*). Python 3.12, `uv`, DuckDB + Parquet, Windows. Dépôt GitHub privé `flohhp/polyinsider`.
+Projet : détecter sur Polymarket les paris pris avec une information privilégiée (*informed trading*), puis mesurer s'il est rentable de les copier. Objectifs et contraintes : `ROADMAP.md` (section 1). Stack et dépôt : `docs/ressources.md`.
 L'utilisateur décide. Il ne code qu'en Python et apprend : explique brièvement tes choix techniques non évidents, dans tes réponses et pas dans le code.
 
 ## Règles absolues
 - Depuis la France, `*.polymarket.com` est bloqué : si une requête Polymarket échoue (timeout, erreur TLS, page de blocage), demande d'abord à l'utilisateur si son VPN US est actif.
 - Lancer avec `uv run ...`, ajouter une dépendance avec `uv add ...`, jamais `pip install`.
-- Aucun trading réel, aucune clé privée, aucun `SecureClient` avant la phase P5 (trading réel). Ne jamais lire, écrire ni commiter de clé privée ; les secrets vont dans `.env` (ignoré par Git, et interdit en lecture aux agents).
-- `data/raw/` : lecture seule. Données nettoyées → `data/processed/` en Parquet.
-- Relis un fichier juste avant de le modifier, ne l'écrase jamais depuis une version en mémoire : l'utilisateur, le chef de projet (chat claude.ai) et d'autres agents l'écrivent aussi.
-- N'écris que dans ta zone : `docs/proprietaires.md`.
+- Aucun trading réel et aucun `SecureClient` avant la phase P5. Ne jamais écrire ni commiter de clé privée, ni dans le code, ni dans les logs, ni dans Git ; les secrets vont dans `.env`.
+- Données nettoyées : `data/processed/`, en Parquet.
+- Relis un fichier juste avant de le modifier, ne l'écrase jamais depuis une version en mémoire : l'utilisateur, le chef de projet et d'autres agents l'écrivent aussi.
+- Tu n'écris que dans les zones attribuées à ton rôle, et certains fichiers sont interdits en lecture : les deux listes sont dans `docs/proprietaires.md`.
 
 ## Comment on travaille
-- Chef de projet = le chat claude.ai (plans, briefs, mémoire commune). Coordinateur = la session principale Claude Code (exécute les briefs, lance les sous-agents, fusionne).
-- Chaque mission a un brief `missions/<ID>/brief*.md` : suis-le et arrête-toi à chaque ⏸ pour attendre l'accord de l'utilisateur.
-- Rends compte dans `missions/<ID>/rapport.md` (résultats chiffrés, fichiers produits, problèmes). **Ne modifie pas** `ROADMAP.md`, `docs/`, `journal/` ni la feuille de route humaine : le chef de projet les met à jour à partir de ton rapport.
-- Une question pour un autre rôle : ajoute-la à la fin de `boites/<rôle>.md` (ajout seul ; crée le fichier s'il n'existe pas), au format `AAAA-MM-JJ — de <ton rôle> — message — [OUVERT]`.
-- Un résultat n'est « vérifié » que si quelqu'un d'autre que son auteur l'a contrôlé.
+- Le chef de projet (le chat claude.ai) écrit les briefs et la mémoire commune ; le coordinateur (session principale de Claude Code) exécute les briefs, lance les sous-agents et installe dans `.claude/` ce que le chef de projet a rédigé. Détail des rôles : `docs/decisions.md`.
+- Chaque mission a un brief `missions/<ID>/brief*.md` (modèle : skill `brief-de-mission`) : suis-le et arrête-toi à chaque ⏸ pour attendre l'accord de l'utilisateur.
+- Rends compte dans `missions/<ID>/rapport*.md` (skill `rapport-de-mission`). Ne modifie pas la mémoire commune (liste des fichiers : `docs/proprietaires.md`) : le chef de projet la met à jour à partir de ton rapport.
+- Une question pour un autre rôle se dépose dans `boites/` (règles et format : `boites/README.md`).
+- Qui vérifie quel résultat : `docs/decisions.md` (règle « vérification »).
 
 ## Git
-- Une branche par mission (`mission/<ID>`), petits commits préfixés par l'ID (`M1.5: ...`). Commence chaque mission par `git status`.
-- Fusion dans `main` par le coordinateur, seulement si `uv run pytest` passe et que le relecteur est d'accord.
+- Une branche par mission (`mission/<ID>`), petits commits préfixés par l'ID (`M1.5: ...`).
+- Fusion dans `main` par le coordinateur, seulement si `uv run pytest` passe et si la vérification prévue par `docs/decisions.md` (règle « Vérification ») est faite.
 - `git push` est toujours proposé et accepté par l'utilisateur. Jamais `--force`, `reset --hard`, `rebase` ou `clean` sans son accord.
 
-## Où trouver quoi (ne lis que ce dont ta mission a besoin)
-| Besoin | Fichier |
+## Où trouver quoi
+La mémoire a 4 niveaux : (1) ce fichier, lu par tous au démarrage ; (2) règles par dossier (`.claude/rules/`), skills (`.claude/skills/`) et fiches de rôle (`.claude/agents/`), chargées automatiquement quand elles servent ; (3) fichiers ci-dessous et `boites/`, à ouvrir seulement si ta mission en a besoin ; (4) `journal/`, archive à ne lire que pour un besoin précis.
+Chaque information a **un seul fichier de référence** (colonne de droite) ; ailleurs, on ne trouve qu'un renvoi.
+
+| Besoin | Fichier de référence |
 |---|---|
-| Objectifs, phases P0–P5, état des tâches et missions | `ROADMAP.md` |
-| Pièges connus Q1–Q24 | `docs/pieges.md` |
-| Stack, routes API, papiers, jeux de données | `docs/ressources.md` |
-| Décisions validées | `docs/decisions.md` |
-| Signaux Mitts & Ofir : choix, résultats, bugs | `docs/signaux-mitts-ofir.md` |
-| Qui écrit où | `docs/proprietaires.md` |
+| Objectifs, phases P0–P5, tâches et missions : statut, livrable | `ROADMAP.md` |
+| Décisions validées par l'utilisateur, organisation, vérification, budget | `docs/decisions.md` |
+| Qui écrit où, lectures interdites | `docs/proprietaires.md` |
+| Stack, dépôt, routes et limites de l'API, papiers, jeux de données | `docs/ressources.md` |
+| Pièges connus (Q…) | `docs/pieges.md` |
+| Signaux Mitts & Ofir : modèle par défaut, résultats, bugs connus | `docs/signaux-mitts-ofir.md` |
 | Ta mission | `missions/<ID>/` |
-| Historique | `journal/` (seulement pour un besoin précis) |
 
 ## Commandes
 - Tests : `uv run pytest`
-- Signaux Mitts & Ofir : `uv run python -m polyinsider.signals.mitts_ofir` (option `--modele article` pour la vérification seulement)
+- Signaux Mitts & Ofir : `uv run python -m polyinsider.signals.mitts_ofir` (options : `docs/signaux-mitts-ofir.md`)

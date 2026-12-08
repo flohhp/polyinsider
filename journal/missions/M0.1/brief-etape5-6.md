@@ -28,7 +28,7 @@ Lance un sous-agent neuf (Haiku, lecture seule si possible) avec uniquement cett
 3. Qui a le droit de modifier `ROADMAP.md` ?
 4. Quel modèle de calcul utiliser par défaut pour les signaux de Mitts & Ofir ?
 5. Quel est le critère de go / no-go de la phase P2 ?
-Réponses attendues : 1. vérifier le VPN US (`CLAUDE.md`) ; 2. Q2, sens du trade mal classé (`docs/pieges.md`) ; 3. le chef de projet seul (`CLAUDE.md` ou `docs/proprietaires.md`) ; 4. « notre_choix » (`docs/signaux-mitts-ofir.md` ou `CLAUDE.md`) ; 5. mise égale, rendement ≥ 5 %, avec ses tests (`docs/decisions.md`). Note le score (sur 5) et le nombre de fichiers ouverts.
+(Réponses retirées le 2026-12-06 : les réponses des quiz ne restent jamais dans le dépôt.)
 
 ## Étape 5e — rapport
 Écris `missions/M0.1/rapport-etape5.md` (skill `rapport-de-mission`) : résultats 5a à 5d, mesure avant / après, coche l'étape 5 dans `suivi.md`. Commit : `M0.1: étape 5, vérifications`. Supprime `missions/M0.1/test-zone/` avant le commit (ou garde seulement `ok.md`, au choix, à dire dans le rapport).
@@ -54,8 +54,7 @@ Après 5f, lance un **autre** sous-agent neuf (Haiku, lecture seule si possible)
 9. Qu'a-t-on décidé pour l'écart sur `z_profit_cross` du modèle « article » ?
 10. Combien d'agents doivent travailler en même temps au début du multi-agents ?
 
-Réponses attendues (pour ta correction seulement) :
-1. `data/processed/`, en Parquet (`CLAUDE.md` ou `.claude/rules/donnees.md`) ; 2. Data API ≈ 1 000 req/10 s, `/v2/trades` ≈ 200 req/10 s ; cache disque, gérer `429` + `Retry-After` (`.claude/rules/donnees.md` ou `docs/ressources.md`) ; 3. ≥ 10 000 $ (`docs/signaux-mitts-ofir.md`) ; 4. à la fin de `boites/ingenieur-donnees.md`, ajout seul, format `AAAA-MM-JJ — de X — message — [OUVERT]` (`CLAUDE.md`, `boites/README.md`) ; 5. Q7 : prix entre 0 et 1, USDC à 6 décimales, horodatages UTC, `Decimal` dans le SDK (`docs/pieges.md`) ; 6. le coordinateur, si `uv run pytest` passe et que le relecteur est d'accord (`CLAUDE.md`) ; 7. l'auditeur seul (`docs/proprietaires.md`) ; 8. `reports/M1_1_methodes.md` (`ROADMAP.md`, P1.1) ; 9. reporté (`docs/decisions.md` ou `docs/signaux-mitts-ofir.md`) ; 10. 2 à 3 (`docs/decisions.md`).
+(Réponses retirées le 2026-12-06 : les réponses des quiz ne restent jamais dans le dépôt.)
 
 Ajoute le résultat à `rapport-etape5.md` : score sur 10, fichiers ouverts, et pour chaque erreur la cause probable (information absente, introuvable, ou contradictoire entre deux fichiers). Commit : `M0.1: étape 5g, quiz à 10 questions`.
 Si une réponse est fausse : ne fusionne pas ; ⏸ rends compte (le chef de projet corrigera, puis on refera 5f et 5g).
