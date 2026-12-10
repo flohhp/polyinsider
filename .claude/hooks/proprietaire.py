@@ -1,17 +1,22 @@
 """Hook PreToolUse : refuse les écritures hors de la zone d'un agent.
 
-Usage : uv run python .claude/hooks/proprietaire.py --zone "<motif>" [--zone "<motif>" ...] [--debug <fichier>]
-Entrée : JSON de Claude Code sur stdin. Sortie 0 = autorisé ; 2 = bloqué (message sur stderr).
-Limite : ne couvre pas les écritures faites par Bash.
+Usage : uv run --no-project python .claude/hooks/proprietaire.py --role <nom>
+        (ou --zone "<motif>" [--zone ...] pour les tests ; les deux se cumulent)
+Zones d'un rôle : `commun` + `roles.<nom>.zones` de `.claude/zones.toml`.
+Entrée : JSON de Claude Code sur stdin (UTF-8). Sortie 0 = autorisé ; 2 = bloqué (message sur stderr).
+Limite : ne couvre pas les écritures faites par Bash (rattrapées par fin_de_session.py).
 """
 import argparse
 import json
+import os
 import re
 import sys
+import tomllib
 from pathlib import Path, PureWindowsPath
 
 OUTILS_ECRITURE = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 RACINE = Path(__file__).resolve().parents[2]
+FICHIER_ZONES = RACINE / ".claude" / "zones.toml"
 
 
 def motif_vers_regex(motif: str) -> re.Pattern:
@@ -42,7 +47,6 @@ def chemin_relatif(chemin: str, racine: Path = RACINE) -> str | None:
     brut = chemin.replace("\\", "/")
     p = Path(chemin) if PureWindowsPath(chemin).is_absolute() or brut.startswith("/") else racine / brut
     # normpath résout les `..` sans toucher au disque
-    import os
     p = Path(os.path.normpath(p))
     try:
         return p.relative_to(racine).as_posix()
@@ -57,30 +61,62 @@ def est_autorise(chemin: str, zones: list[str], racine: Path = RACINE) -> bool:
     return any(motif_vers_regex(z).match(rel) for z in zones)
 
 
+def charger_zones(role: str, fichier: Path = FICHIER_ZONES) -> list[str]:
+    """Zones d'un rôle (commun + propres). ValueError si le rôle n'existe pas."""
+    with open(fichier, "rb") as f:
+        config = tomllib.load(f)
+    roles = config.get("roles", {})
+    if role not in roles:
+        raise ValueError(f"rôle inconnu : {role} (rôles connus : {', '.join(sorted(roles))})")
+    return list(config.get("commun", [])) + list(roles[role].get("zones", []))
+
+
 def chemin_de_l_entree(donnees: dict) -> str | None:
+    """Chemin visé par l'outil d'écriture, None si l'outil n'écrit pas.
+    Lève ValueError si un outil d'écriture n'a aucune clé de chemin connue (refus par prudence)."""
     if donnees.get("tool_name") not in OUTILS_ECRITURE:
         return None
     entree = donnees.get("tool_input") or {}
-    return entree.get("file_path") or entree.get("notebook_path")
+    # Write/Edit/MultiEdit : file_path ; NotebookEdit : notebook_path (clés non documentées pour ces deux derniers)
+    chemin = entree.get("file_path") or entree.get("notebook_path") or entree.get("path")
+    if not chemin:
+        raise ValueError(f"chemin introuvable dans tool_input ({', '.join(entree) or 'vide'})")
+    return chemin
 
 
-def main(argv=None, stdin=None) -> int:
+def lire_entree(stdin) -> str:
+    """Lit l'entrée en UTF-8 (sous Windows, sys.stdin est en cp1252 par défaut)."""
+    tampon = getattr(stdin, "buffer", None)
+    return tampon.read().decode("utf-8") if tampon else stdin.read()
+
+
+def main(argv=None, stdin=None, fichier_zones: Path = FICHIER_ZONES) -> int:
     parseur = argparse.ArgumentParser()
-    parseur.add_argument("--zone", action="append", required=True)
-    parseur.add_argument("--debug", help="recopie l'entrée JSON brute dans ce fichier")
+    parseur.add_argument("--role")
+    parseur.add_argument("--zone", action="append", default=[])
     args = parseur.parse_args(argv)
-    brut = (stdin or sys.stdin).read()
-    if args.debug:
-        with open(args.debug, "a", encoding="utf-8") as f:
-            f.write(brut.strip() + "\n")
-    donnees = json.loads(brut)
-    chemin = chemin_de_l_entree(donnees)
+    zones = list(args.zone)
+    if args.role:
+        try:
+            zones += charger_zones(args.role, fichier_zones)
+        except (ValueError, OSError, tomllib.TOMLDecodeError) as e:
+            print(f"Hook de zone : {e}. Voir .claude/zones.toml", file=sys.stderr)
+            return 2
+    if not zones:
+        print("Hook de zone : ni --role ni --zone donné.", file=sys.stderr)
+        return 2
+    donnees = json.loads(lire_entree(stdin or sys.stdin))
+    try:
+        chemin = chemin_de_l_entree(donnees)
+    except ValueError as e:
+        print(f"Écriture refusée : {e}.", file=sys.stderr)
+        return 2
     if chemin is None:  # outil non concerné (Read, Bash...)
         return 0
-    if est_autorise(chemin, args.zone):
+    if est_autorise(chemin, zones):
         return 0
-    print(f"Écriture refusée : {chemin} est hors de ta zone ({', '.join(args.zone)}). "
-          "Voir docs/proprietaires.md", file=sys.stderr)
+    print(f"Écriture refusée : {chemin} est hors de ta zone ({', '.join(zones)}). "
+          "Voir .claude/zones.toml et docs/proprietaires.md", file=sys.stderr)
     return 2
 
 
