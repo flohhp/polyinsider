@@ -73,8 +73,9 @@ def ligne_a_commiter(role: str, dans: list[str], jour: str, branche: str = "") -
             f"{', '.join(dans)} — [OUVERT]")
 
 
-def ligne_non_commites(role: str, dans: list[str], jour: str) -> str:
-    return (f"{jour} — de {role} — fichiers non commités de {role} (peut inclure des fichiers d'un autre agent) : "
+def ligne_non_commites(role: str, dans: list[str], jour: str, branche: str = "") -> str:
+    note = " (branche main !)" if branche == "main" else ""
+    return (f"{jour} — de {role} — fichiers non commités de {role}{note} (peut inclure des fichiers d'un autre agent) : "
             f"{', '.join(dans)} — [OUVERT]")
 
 
@@ -88,7 +89,7 @@ def decider(stop_hook_active: bool, branche: str, porcelain: str, zones: list[st
     if not peut_commiter:
         lignes = ([ligne_a_commiter(role, dans, jour, branche)] if dans else []) + ([ligne_ouverte(role, hors, jour)] if hors else [])
         return 0, "", chr(10).join(lignes) or None
-    lignes = ([ligne_non_commites(role, dans, jour)] if dans else []) + ([ligne_ouverte(role, hors, jour)] if hors else [])
+    lignes = ([ligne_non_commites(role, dans, jour, branche)] if dans else []) + ([ligne_ouverte(role, hors, jour)] if hors else [])
     signalement = chr(10).join(lignes) or None  # la boîte reçoit aussi les blocages : l'agent peut ne pas obéir
     if dans and branche == "main":
         return 2, ("Tu as travaillé sur main : arrête-toi et rends compte au coordinateur. "
@@ -100,8 +101,9 @@ def decider(stop_hook_active: bool, branche: str, porcelain: str, zones: list[st
     return 0, "", signalement
 
 
-def ajouter_a_la_boite(ligne: str, boite: Path = BOITE) -> bool:
+def ajouter_a_la_boite(ligne: str, boite: Path | None = None) -> bool:
     """Ajout seul ; ne répète pas une ligne identique déjà [OUVERT] (hors date). Renvoie True si ajoutée."""
+    boite = boite or BOITE
     corps = ligne.split(" — ", 1)[1]
     if boite.exists():
         existant = boite.read_text(encoding="utf-8")

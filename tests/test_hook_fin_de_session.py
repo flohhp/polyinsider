@@ -141,3 +141,32 @@ def test_cas3_ecrit_aussi_dans_la_boite():
 
 def test_stop_hook_active_n_ecrit_rien_dans_la_boite():
     assert decide(" M src/polyinsider/api.py\n", actif=True) == (0, "", None)
+
+
+def test_cas2_la_boite_mentionne_la_branche_main():
+    _, _, lignes = decide(" M src/polyinsider/api.py\n", branche="main")
+    assert "branche main" in lignes
+
+
+def test_role_sans_bash_jamais_de_ligne_non_commites():
+    _, _, lignes = decide_sans_bash(" M src/polyinsider/api.py\n M ROADMAP.md\n")
+    assert "fichiers non commités de" not in lignes
+
+
+def test_rôle_avec_bash_seulement_hors_zone():
+    code, msg, lignes = decide(" M ROADMAP.md\n")
+    assert code == 0 and msg == "" and lignes.count("[OUVERT]") == 1 and "hors de ma zone" in lignes
+
+
+def test_main_ecrit_dans_la_boite_et_sans_doublon(tmp_path, monkeypatch):
+    import io
+    boite = tmp_path / "coordinateur.md"
+    monkeypatch.setattr(hook, "BOITE", boite)
+    monkeypatch.setattr(hook, "git", lambda *args: "mission/M0.2\n" if args[0] == "branch"
+                        else " M src/polyinsider/api.py" + chr(0))
+    assert hook.main(["--role", "ingenieur-donnees"], io.StringIO("{}")) == 2
+    assert hook.main(["--role", "ingenieur-donnees"], io.StringIO("{}")) == 2
+    lignes = boite.read_text(encoding="utf-8").splitlines()
+    assert sum("fichiers non commités de ingenieur-donnees" in l for l in lignes) == 1
+    assert hook.main(["--role", "ingenieur-donnees"], io.StringIO('{"stop_hook_active": true}')) == 0
+    assert len(boite.read_text(encoding="utf-8").splitlines()) == len(lignes)
