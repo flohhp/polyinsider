@@ -12,6 +12,7 @@ Branche `mission/M0.2`. Commits utiles :
 - `625e8f7` relecture du code des hooks (`missions/M0.2/relecture.md`) ; `babf4da` corrections issues de la relecture.
 - `8af7ca7` contrôle des fiches dans `scripts/verif_memoire.py`.
 - `c1a5464`, `4b1fc6b`, `f9a7214` : `commit = false` pour les rôles sans Bash, relecture (`missions/M0.2/relecture-commit-false.md`) et corrections.
+- `a653c8c`, puis le commit suivant : le blocage de fin de session écrit aussi une ligne `[OUVERT]` « fichiers non commités de <rôle> » dans `boites/coordinateur.md` (décision du chef de projet), avec la branche `main` signalée ; relecture `missions/M0.2/relecture-boite.md` (0 bloquant, points 1, 3, 4 et 8 corrigés ou testés ; point 2 : lignes à vérifier avec `git status` avant d'agir).
 - Essais réels et nettoyages : `38e19ad`, `42d54c2`, `2364a9d`, `93502f3`, `8dbf1a4`.
 
 Choix techniques :
@@ -30,7 +31,7 @@ Choix techniques :
 - `data/processed/` à l'inventaire (rien déplacé) : `mo_fills_agreges.parquet` (3,7 Go), `mo_paires_suspectes_article.parquet` et `mo_paires_suspectes_notre_choix.parquet` (≈ 32 Mo chacun), `mo_execution.log`, `mo_execution_article.log`, `duckdb_tmp/` (vide). Ils sont hors des sous-dossiers `donnees/` et `signaux/` ; à ranger par M0.3.
 
 ## 4. Tests
-- `uv run pytest` : **72 passed, 1 xfailed**.
+- `uv run pytest` : **78 passed, 1 xfailed**.
 - `uv run python scripts/verif_memoire.py` : **0 problème**.
 - Nouveaux tests : `tests/test_hook_proprietaire.py` (rôle connu/inconnu, zone commune, accents, `..`, chemin absolu Windows, MultiEdit/NotebookEdit, échec fermé, jonction), `tests/test_hook_fin_de_session.py` (5 cas du brief, renommages, boîte sans doublon, `commit = false`), `tests/test_memoire.py` (contrôle des fiches, deux sens de `commit = false`).
 
@@ -49,7 +50,7 @@ Essais réels (agents lancés en arrière-plan, sans relance de Claude Code : le
 Nettoyage : fichiers d'essai supprimés, lignes `[OUVERT]` closes par des lignes `[RÉSOLU]` sans rien effacer (`8dbf1a4`).
 
 ## 5. Écarts au brief et imprévus
-1. **Blocage de fin de session non observé (critère de fin non atteint).** Journal temporaire dans le hook (retiré) : sur l'événement `SubagentStop`, le hook reçoit bien l'entrée (`agent_id`, `agent_type`, `hook_event_name`, `stop_hook_active`) et calcule le code 2 attendu, mais le sous-agent termine sans continuer et ne reçoit aucun message ; le hook n'est jamais rappelé avec `stop_hook_active` vrai. Même résultat avec une décision JSON `{"decision": "block", ...}` et code 0 (essai, non conservé). Cause non établie : les sous-agents de l'essai tournent en arrière-plan ; un sous-agent en avant-plan se comporterait peut-être autrement (non testé). Conséquence : ce hook sert de **signalement** (boîte du coordinateur), pas de **garde-fou fiable** sur un sous-agent. Le code reste conforme au brief (code 2) et correct en test unitaire. À trancher par le chef de projet : tester en avant-plan, ou garder la skill `fin-de-session` (chargée dans la fiche) comme seule protection de commit.
+1. **Blocage de fin de session non observé (critère de fin non atteint).** Journal temporaire dans le hook (retiré) : sur l'événement `SubagentStop`, le hook reçoit bien l'entrée (`agent_id`, `agent_type`, `hook_event_name`, `stop_hook_active`) et calcule le code 2 attendu, mais le sous-agent termine sans continuer et ne reçoit aucun message ; le hook n'est jamais rappelé avec `stop_hook_active` vrai. Même résultat avec une décision JSON `{"decision": "block", ...}` et code 0 (essai, non conservé). Cause non établie : les sous-agents de l'essai tournent en arrière-plan ; un sous-agent en avant-plan se comporterait peut-être autrement (non testé). **Essai en avant-plan demandé par le chef de projet : impossible depuis cette session** (l'outil `Agent` n'a pas de paramètre de mode, tous les sous-agents partent en arrière-plan) ; **non testé**. Pour le faire : l'utilisateur lance `@ingenieur-donnees` lui-même en avant-plan avec « crée missions/M0.2/rapport-essai.md, ne commite pas, puis termine », puis on lit `git status` et `boites/coordinateur.md`. Décision du chef de projet appliquée : quel que soit le résultat, le hook écrit aussi dans la boîte. Conséquence : ce hook sert de **signalement** (boîte du coordinateur), pas de **garde-fou fiable** sur un sous-agent. Le code reste conforme au brief (code 2) et correct en test unitaire. À trancher par le chef de projet : tester en avant-plan, ou garder la skill `fin-de-session` (chargée dans la fiche) comme seule protection de commit.
 2. **Environnement anaconda modifié par erreur.** J'ai lancé `uv run --active` pour tester une commande de lancement ; `VIRTUAL_ENV` pointait sur `C:\Users\LENOVO\anaconda3` et uv y a désinstallé 44 paquets et installé 67. Non annulé. Le projet (`.venv`) n'est pas touché. L'utilisateur est informé.
 3. **Brief modifié en cours de route** par décision du chef de projet (via l'utilisateur) : `commit = false` dans `zones.toml` pour `bibliographe-signaux`, et contrôle dans les deux sens ; étape 8 (hook `SessionEnd` du coordinateur) **refusée** par l'utilisateur, non installée. `.claude/settings.json` non touché.
 4. **Hook de fin de session ignore `boites/*.md`** (écart par rapport à la lettre du brief, voir §2).
@@ -74,6 +75,7 @@ Nettoyage : fichiers d'essai supprimés, lignes `[OUVERT]` closes par des lignes
 - Sort des gros fichiers de `data/processed/` : à décider avec M0.3.
 
 ## Pour le chef de projet (mémoire commune à mettre à jour, je n'y touche pas)
+- **Routine du coordinateur** (à ajouter à la mémoire commune) : après chaque retour de sous-agent, lancer `git status`, puis commiter ce qui reste dans la zone du rôle (chemins explicites) ou le signaler (boîte ou rapport) ; lire `boites/coordinateur.md` et clore les lignes `[OUVERT]` obsolètes. Appliquée pendant M0.2 à partir de la relecture de `commit = false` ; elle aurait évité de laisser `rapport-essai2.md` non commité après le premier essai du bibliographe.
 - `docs/proprietaires.md` : pour les zones des sous-agents, renvoyer vers `.claude/zones.toml` ; noms des rôles : `ingenieur-donnees`, `ingenieur-signaux`, `relecteur`, `auditeur-backtest`, `bibliographe-signaux`.
 - `boites/README.md` : noms des boîtes = noms de rôle ; ajouter `coordinateur`. Préciser que le coordinateur clôt les lignes obsolètes `[OUVERT]`.
 - `docs/architecture.md` : nom de fiche de chaque rôle (tableau des rôles), `ingenieur-donnees` → `.claude/agents/ingenieur-donnees.md`, etc. ; noter que seul `auditeur-memoire` existait déjà.
