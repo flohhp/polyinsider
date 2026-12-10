@@ -29,3 +29,83 @@ def test_chemin_a_verifier():
     for ignore in ("/v2/status", "mission/M0.1b", "https://x.y", "data/raw/", "docs/*.md",
                    "missions/<ID>/", "suivi.md", "inconnu/fichier.py"):
         assert not verif_memoire._chemin_a_verifier(ignore)
+
+
+def test_fiches():
+    assert verif_memoire.verif_fiches() == []
+
+
+FICHE = """---
+name: r
+model: sonnet
+tools: Read, Write
+hooks:
+  PreToolUse:
+    - matcher: "Write"
+      hooks:
+        - type: command
+          command: 'uv run python "${CLAUDE_PROJECT_DIR}/.claude/hooks/proprietaire.py" --role r'
+  Stop:
+    - hooks:
+        - type: command
+          command: 'uv run python "${CLAUDE_PROJECT_DIR}/.claude/hooks/fin_de_session.py" --role r'
+---
+corps
+"""
+ZONES_SANS_CLE = '[roles.r]\nzones = ["x/**"]\n'
+ZONES_AVEC_COMMIT_FALSE = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
+
+
+def _depot(dossier, fiche, zones=ZONES_AVEC_COMMIT_FALSE):
+    (dossier / ".claude" / "agents").mkdir(parents=True)
+    (dossier / ".claude" / "zones.toml").write_text(zones, encoding="utf-8")
+    (dossier / ".claude" / "agents" / "r.md").write_text(fiche, encoding="utf-8")
+    return dossier
+
+
+def test_fiches_cas_valide(tmp_path):
+    assert verif_memoire.verif_fiches(_depot(tmp_path, FICHE)) == []
+
+
+def test_fiches_modele_invalide(tmp_path):
+    pb = verif_memoire.verif_fiches(_depot(tmp_path, FICHE.replace("sonnet", "gpt")))
+    assert any("model" in p for p in pb)
+
+
+def test_fiches_hook_stop_avec_mauvais_role(tmp_path):
+    fiche = FICHE.replace("fin_de_session.py\" --role r'", "fin_de_session.py\" --role autre'")
+    pb = verif_memoire.verif_fiches(_depot(tmp_path, fiche))
+    assert any("Stop" in p for p in pb)
+
+
+def test_fiches_role_absent_de_zones(tmp_path):
+    pb = verif_memoire.verif_fiches(_depot(tmp_path, FICHE, zones="[roles.autre]\nzones = []\n"))
+    assert any("absent de .claude/zones.toml" in p for p in pb)
+    assert any("sans fiche" in p for p in pb)
+
+
+def test_fiches_sans_outil_d_ecriture_pas_de_role_requis(tmp_path):
+    pb = verif_memoire.verif_fiches(_depot(tmp_path, FICHE.replace("Read, Write", "Read"), zones="[roles.autre]\n"))
+    assert pb == ["zones.toml : rôle « autre » sans fiche dans .claude/agents/"]
+
+
+def test_fiches_sans_bash_exigent_commit_false(tmp_path):
+    fiche = FICHE.replace("Read, Write", "Read, Write, Edit")  # a Write, pas de Bash
+    pb = verif_memoire.verif_fiches(_depot(tmp_path / "a", fiche, zones=ZONES_SANS_CLE))
+    assert any("pas de commit = false" in p for p in pb)
+    ok = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
+    assert verif_memoire.verif_fiches(_depot(tmp_path / "b", fiche, zones=ok)) == []
+
+
+def test_fiches_avec_bash_refusent_commit_false(tmp_path):
+    avec_bash = FICHE.replace("Read, Write", "Read, Write, Bash")
+    ok = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
+    pb = verif_memoire.verif_fiches(_depot(tmp_path / "a", avec_bash, zones=ok))
+    assert any("mais la fiche a Bash" in p for p in pb)
+    assert verif_memoire.verif_fiches(_depot(tmp_path / "b", avec_bash, zones=ZONES_SANS_CLE)) == []
+
+
+def test_commit_mal_type_signale(tmp_path):
+    zones = '[roles.r]\ncommit = "false"\nzones = ["x/**"]\n'
+    pb = verif_memoire.verif_fiches(_depot(tmp_path, FICHE, zones=zones))
+    assert any("doit être true ou false" in p for p in pb)

@@ -5,6 +5,7 @@ Usage : uv run python scripts/verif_memoire.py   (code de sortie 1 s'il y a des 
 import difflib
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -128,6 +129,8 @@ def verif_quasi_copies() -> list[str]:
         for pos_b, b in unites[i + 1:]:
             if pos_a.rsplit(":", 1)[0] == pos_b.rsplit(":", 1)[0]:
                 continue
+            if pos_a.startswith(FICHES_GABARIT) and pos_b.startswith(FICHES_GABARIT):
+                continue  # les fiches de rôle partagent volontairement un même gabarit
             paire = frozenset((pos_a, pos_b))
             if paire in vues or paire in exceptions:
                 continue
@@ -162,11 +165,72 @@ def verif_missions() -> list[str]:
     return problemes
 
 
+FICHES_GABARIT = (".claude/agents/",)
+MODELES = {"haiku", "sonnet", "opus"}
+OUTILS_D_ECRITURE = {"Write", "Edit", "Bash"}
+
+
+def lire_fiche(texte: str) -> dict:
+    """Frontmatter d'une fiche : name, model, tools et commandes de hook par événement."""
+    corps = texte.split("---")
+    en_tete = corps[1] if texte.startswith("---") and len(corps) > 2 else ""
+    fiche = {"name": None, "model": None, "tools": [], "hooks": {"PreToolUse": [], "Stop": []}}
+    evenement = None
+    for ligne in en_tete.splitlines():
+        if m := re.match(r"(name|model|tools):\s*(.*)$", ligne):
+            valeur = m.group(2).strip()
+            fiche[m.group(1)] = [o.strip() for o in valeur.split(",") if o.strip()] if m.group(1) == "tools" else valeur
+        elif m := re.match(r"  (PreToolUse|Stop|SubagentStop):", ligne):
+            evenement = "Stop" if m.group(1) == "SubagentStop" else m.group(1)
+        elif m := re.match(r"\s+command:\s*(.*)$", ligne):
+            if evenement:
+                fiche["hooks"][evenement].append(m.group(1).strip().strip("'\""))
+    return fiche
+
+
+def verif_fiches(racine: Path = RACINE) -> list[str]:
+    """Fiches de rôle : modèle valide ; si elles écrivent, rôle dans zones.toml et deux hooks avec le bon --role ;
+    chaque rôle de zones.toml a sa fiche."""
+    problemes = []
+    zones = tomllib.loads((racine / ".claude" / "zones.toml").read_text(encoding="utf-8"))
+    roles = set(zones.get("roles", {}))
+    sans_commit = {r for r, c in zones.get("roles", {}).items() if c.get("commit", True) is False}
+    for r, c in zones.get("roles", {}).items():
+        if not isinstance(c.get("commit", True), bool):
+            problemes.append(f"zones.toml : commit du rôle « {r} » doit être true ou false")
+    avec_fiche = set()
+    for p in sorted((racine / ".claude" / "agents").glob("*.md")):
+        fiche = lire_fiche(p.read_text(encoding="utf-8"))
+        nom = p.name
+        if fiche["model"] not in MODELES:
+            problemes.append(f"{nom} : model « {fiche['model']} » hors {sorted(MODELES)}")
+        if not OUTILS_D_ECRITURE & set(fiche["tools"]):
+            continue
+        role = fiche["name"]
+        avec_fiche.add(role)
+        if role != p.stem:
+            problemes.append(f"{nom} : name « {role} » différent du nom du fichier")
+        if role not in roles:
+            problemes.append(f"{nom} : rôle « {role} » absent de .claude/zones.toml")
+        sans_bash = "Bash" not in fiche["tools"]
+        if sans_bash and role in roles and role not in sans_commit:
+            problemes.append(f"{nom} : écrit sans Bash mais pas de commit = false dans zones.toml")
+        if not sans_bash and role in sans_commit:
+            problemes.append(f"{nom} : commit = false dans zones.toml mais la fiche a Bash")
+        for evenement, script in (("PreToolUse", "proprietaire.py"), ("Stop", "fin_de_session.py")):
+            if not any(script in c and c.rstrip().endswith(f"--role {role}") for c in fiche["hooks"][evenement]):
+                problemes.append(f"{nom} : hook {evenement} ({script} --role {role}) absent")
+    for role in sorted(roles - avec_fiche):
+        problemes.append(f"zones.toml : rôle « {role} » sans fiche dans .claude/agents/")
+    return problemes
+
+
 CONTROLES = {
     "Chemins": verif_chemins,
     "Obsolescence": verif_obsolescence,
     "Quasi-copies": verif_quasi_copies,
     "Missions": verif_missions,
+    "Fiches de rôle": verif_fiches,
 }
 
 

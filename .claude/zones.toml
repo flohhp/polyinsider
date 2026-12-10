@@ -1,0 +1,51 @@
+# Zones d'écriture des sous-agents. Source unique, rédigée par le chef de projet.
+# Motifs relatifs à la racine du dépôt ; ** traverse les dossiers.
+# "commun" est ajouté à chaque rôle.
+
+commun = [
+  "missions/*/rapport*.md",
+  "missions/*/sous-agents/**",
+  "missions/*/suivi.md",
+  "boites/*.md",
+]
+
+[roles.ingenieur-donnees]
+zones = [
+  "src/polyinsider/*.py",
+  "src/polyinsider/data/**",
+  "tests/test_donnees_*.py",
+  "tests/test_api*.py",
+  "data/processed/donnees/**",
+  "reports/**",
+  ".claude/agent-memory/ingenieur-donnees/**",
+]
+
+[roles.ingenieur-signaux]
+zones = [
+  "src/polyinsider/signals/**",
+  "tests/test_signaux_*.py",
+  "tests/test_mitts_ofir.py",
+  "data/processed/signaux/**",
+  "reports/**",
+  ".claude/agent-memory/ingenieur-signaux/**",
+]
+
+[roles.relecteur]
+zones = [
+  "tests/relecteur/**",
+  "missions/*/relecture*.md",
+  ".claude/agent-memory/relecteur/**",
+]
+
+[roles.auditeur-backtest]
+zones = [
+  "missions/*/audit*.md",
+  ".claude/agent-memory/auditeur-backtest/**",
+]
+
+[roles.bibliographe-signaux]
+commit = false  # pas de Bash : le coordinateur commite à sa place
+zones = [
+  "reports/**",
+  ".claude/agent-memory/bibliographe-signaux/**",
+]
