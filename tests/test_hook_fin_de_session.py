@@ -11,6 +11,7 @@ JOUR = "2026-12-10"
 
 
 def decide(porcelain, branche="mission/M0.2", actif=False):
+    porcelain = porcelain.replace(chr(10), chr(0))
     return hook.decider(actif, branche, porcelain, ZONES, "ingenieur-donnees", JOUR)
 
 
@@ -53,8 +54,17 @@ def test_zone_et_hors_zone_melanges_bloque_sur_la_zone_seulement():
 
 
 def test_lecture_de_git_status():
-    porcelain = ' M a.py\n?? "dossier/été.md"\nR  ancien.py -> nouveau.py\nA  b.py\n'
-    assert hook.fichiers_modifies(porcelain) == ["a.py", "dossier/été.md", "nouveau.py", "b.py"]
+    z = chr(0)
+    porcelain = z.join([" M a.py", "?? dossier/été -> x.md", "R  nouveau.py", "ancien.py", "A  b c.py", ""])
+    assert hook.fichiers_modifies(porcelain) == ["a.py", "dossier/été -> x.md", "nouveau.py", "ancien.py", "b c.py"]
+
+
+def test_renommage_hors_zone_vers_zone_est_vu():
+    z = chr(0)
+    code, msg, _ = decide(z.join(["R  src/polyinsider/x.py", "ROADMAP.md", ""]))
+    assert code == 2  # le nouveau nom est dans la zone
+    code, msg, ligne = decide(z.join(["R  ROADMAP2.md", "ROADMAP.md", ""]))
+    assert code == 0 and "ROADMAP.md" in ligne  # l'ancien nom (supprimé) est signalé
 
 
 def test_ajout_a_la_boite_sans_doublon(tmp_path):

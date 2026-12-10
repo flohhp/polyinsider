@@ -106,3 +106,31 @@ def test_fichier_zones_invalide(tmp_path, capsys):
     mauvais.write_text("pas du toml [[[", encoding="utf-8")
     entree = json.dumps({"tool_name": "Write", "tool_input": {"file_path": "x"}})
     assert hook.main(["--role", "relecteur"], io.StringIO(entree), fichier_zones=mauvais) == 2
+
+
+def test_erreur_inattendue_refuse(capsys):
+    assert hook.main(["--zone", "**"], io.StringIO("")) == 2
+    assert hook.main(["--zone", "**"], io.StringIO("[]")) == 2
+    assert hook.main(["--bidon"], io.StringIO("{}")) == 2
+
+
+def test_zones_mal_formees_refuse(tmp_path):
+    f = tmp_path / "zones.toml"
+    f.write_text('[roles.x]' + chr(10) + 'zones = "abc"' + chr(10), encoding="utf-8")
+    entree = json.dumps({"tool_name": "Write", "tool_input": {"file_path": "abc"}})
+    assert hook.main(["--role", "x"], io.StringIO(entree), fichier_zones=f) == 2
+
+
+def test_jonction_vers_l_exterieur(tmp_path):
+    import os, subprocess, sys
+    racine = tmp_path / "depot"
+    (racine / "reports").mkdir(parents=True)
+    lien = racine / "reports" / "lien"
+    if sys.platform == "win32":
+        r = subprocess.run(["cmd", "/c", "mklink", "/J", str(lien), str(racine)], capture_output=True)
+        if r.returncode:
+            return
+    else:
+        os.symlink(racine, lien)
+    assert hook.chemin_relatif(str(lien / "ROADMAP.md"), racine) == "ROADMAP.md"  # sorti de reports/
+    assert hook.est_autorise(str(lien / "ROADMAP.md"), ["reports/**"], racine) is False

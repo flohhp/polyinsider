@@ -28,15 +28,20 @@ _spec.loader.exec_module(proprietaire)
 
 
 def fichiers_modifies(porcelain: str) -> list[str]:
-    """Chemins listés par `git status --porcelain -uall` (renommage : le nouveau nom ; guillemets retirés)."""
-    chemins = []
-    for ligne in porcelain.splitlines():
-        if len(ligne) < 4:
+    """Chemins listés par `git status --porcelain=v1 -z -uall` (champs séparés par \0, sans guillemets).
+    Un renommage ou une copie (R, C) donne deux chemins : le nouveau, puis l'ancien ; on garde les deux."""
+    champs = porcelain.split(chr(0))
+    chemins, i = [], 0
+    while i < len(champs):
+        champ = champs[i]
+        i += 1
+        if len(champ) < 4:
             continue
-        chemin = ligne[3:]
-        if " -> " in chemin:
-            chemin = chemin.split(" -> ", 1)[1]
-        chemins.append(chemin.strip().strip('"'))
+        chemins.append(champ[3:])
+        if champ[0] in "RC" or champ[1] in "RC":
+            if i < len(champs) and champs[i]:
+                chemins.append(champs[i])
+            i += 1
     return chemins
 
 
@@ -70,7 +75,8 @@ def decider(stop_hook_active: bool, branche: str, porcelain: str, zones: list[st
                    f"Fichiers de ta zone modifiés : {', '.join(dans)}"), None
     if dans:
         return 2, ("Fichiers de ta zone modifiés ou nouveaux et non commités : "
-                   f"{', '.join(dans)}. Suis la skill fin-de-session."), None
+                   f"{', '.join(dans)}. Suis la skill fin-de-session. Si certains fichiers ne sont pas à toi "
+                   "(autre agent, coordinateur), ne les commite pas."), None
     if hors:
         return 0, "", ligne_ouverte(role, hors, jour)
     return 0, "", None
@@ -112,7 +118,7 @@ def main(argv=None, stdin=None) -> int:
     try:
         zones = proprietaire.charger_zones(args.role)
         branche = git("branch", "--show-current").strip()
-        porcelain = git("status", "--porcelain", "-uall")
+        porcelain = git("status", "--porcelain=v1", "-z", "-uall")
     except (ValueError, OSError, subprocess.CalledProcessError) as e:
         print(f"Hook de fin de session : {e}", file=sys.stderr)
         return 0  # ne pas piéger l'agent si le contrôle lui-même échoue

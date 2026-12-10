@@ -49,7 +49,8 @@ def chemin_relatif(chemin: str, racine: Path = RACINE) -> str | None:
     # normpath résout les `..` sans toucher au disque
     p = Path(os.path.normpath(p))
     try:
-        return p.relative_to(racine).as_posix()
+        # realpath suit les liens symboliques et jonctions NTFS (un lien vers l'extérieur sort de la racine)
+        return Path(os.path.realpath(p)).relative_to(os.path.realpath(racine)).as_posix()
     except ValueError:
         return None
 
@@ -91,6 +92,18 @@ def lire_entree(stdin) -> str:
 
 
 def main(argv=None, stdin=None, fichier_zones: Path = FICHIER_ZONES) -> int:
+    """Toute erreur inattendue refuse l'écriture (code 2) : un code 1 laisserait passer l'écriture."""
+    try:
+        return _main(argv, stdin, fichier_zones)
+    except SystemExit as e:  # argparse
+        return 2 if e.code else 0
+    except Exception as e:  # noqa: BLE001
+        print(f"Hook de zone : erreur inattendue ({type(e).__name__}: {e}). Écriture refusée par prudence.",
+              file=sys.stderr)
+        return 2
+
+
+def _main(argv, stdin, fichier_zones: Path) -> int:
     parseur = argparse.ArgumentParser()
     parseur.add_argument("--role")
     parseur.add_argument("--zone", action="append", default=[])
