@@ -76,7 +76,10 @@ def role_peut_commiter(role: str, fichier: Path = FICHIER_ZONES) -> bool:
     """False si `commit = false` pour ce rôle dans zones.toml (rôle sans Bash : le coordinateur commite)."""
     with open(fichier, "rb") as f:
         config = tomllib.load(f)
-    return config.get("roles", {}).get(role, {}).get("commit", True) is not False
+    valeur = config.get("roles", {}).get(role, {}).get("commit", True)
+    if not isinstance(valeur, bool):
+        raise ValueError(f"zones.toml : commit doit être true ou false pour le rôle {role} (reçu : {valeur!r})")
+    return valeur
 
 
 def chemin_de_l_entree(donnees: dict) -> str | None:

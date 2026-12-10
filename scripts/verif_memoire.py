@@ -195,6 +195,9 @@ def verif_fiches(racine: Path = RACINE) -> list[str]:
     zones = tomllib.loads((racine / ".claude" / "zones.toml").read_text(encoding="utf-8"))
     roles = set(zones.get("roles", {}))
     sans_commit = {r for r, c in zones.get("roles", {}).items() if c.get("commit", True) is False}
+    for r, c in zones.get("roles", {}).items():
+        if not isinstance(c.get("commit", True), bool):
+            problemes.append(f"zones.toml : commit du rôle « {r} » doit être true ou false")
     avec_fiche = set()
     for p in sorted((racine / ".claude" / "agents").glob("*.md")):
         fiche = lire_fiche(p.read_text(encoding="utf-8"))

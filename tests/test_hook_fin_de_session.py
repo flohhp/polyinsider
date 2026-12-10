@@ -85,7 +85,7 @@ def decide_sans_bash(porcelain, branche="mission/M0.2", actif=False):
 def test_role_sans_bash_ne_bloque_pas_et_signale_a_commiter():
     code, msg, lignes = decide_sans_bash(" M src/polyinsider/api.py\n")
     assert code == 0 and msg == ""
-    assert "fichiers à commiter pour bibliographe-signaux : src/polyinsider/api.py" in lignes
+    assert "fichiers à commiter pour bibliographe-signaux" in lignes and ": src/polyinsider/api.py" in lignes
     assert lignes.endswith("[OUVERT]") and lignes.startswith(JOUR)
 
 
@@ -105,8 +105,29 @@ def test_role_sans_bash_rien_a_signaler():
     assert decide_sans_bash(" M src/polyinsider/api.py\n", actif=True) == (0, "", None)
 
 
-def test_zones_toml_commit_false_seulement_pour_les_roles_sans_bash():
+def test_zones_toml_reel_bibliographe_sans_commit():
     p = hook.proprietaire
     assert p.role_peut_commiter("bibliographe-signaux") is False
     assert p.role_peut_commiter("ingenieur-donnees") is True
-    assert p.role_peut_commiter("inconnu") is True
+
+
+def test_role_peut_commiter_avec_un_toml_temporaire(tmp_path):
+    p = hook.proprietaire
+    f = tmp_path / "zones.toml"
+    f.write_text('[roles.a]\ncommit = false\n[roles.b]\n[roles.c]\ncommit = "false"\n', encoding="utf-8")
+    assert p.role_peut_commiter("a", f) is False
+    assert p.role_peut_commiter("b", f) is True
+    try:
+        p.role_peut_commiter("c", f)
+        assert False, "ValueError attendue"
+    except ValueError as e:
+        assert "true ou false" in str(e)
+
+
+def test_ligne_a_commiter_dedoublonnee_et_branche(tmp_path):
+    boite = tmp_path / "coordinateur.md"
+    assert hook.ajouter_a_la_boite(hook.ligne_a_commiter("r", ["a.md"], JOUR), boite) is True
+    assert hook.ajouter_a_la_boite(hook.ligne_a_commiter("r", ["a.md"], "2026-12-11"), boite) is False
+    assert hook.ajouter_a_la_boite(hook.ligne_a_commiter("r", ["a.md", "b.md"], JOUR), boite) is True
+    assert "branche main" in hook.ligne_a_commiter("r", ["a.md"], JOUR, "main")
+    assert "branche main" not in hook.ligne_a_commiter("r", ["a.md"], JOUR, "mission/M0.2")

@@ -52,11 +52,11 @@ hooks:
 ---
 corps
 """
-SANS_COMMIT = '[roles.r]\nzones = ["x/**"]\n'
-ZONES_R = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
+ZONES_SANS_CLE = '[roles.r]\nzones = ["x/**"]\n'
+ZONES_AVEC_COMMIT_FALSE = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
 
 
-def _depot(dossier, fiche, zones=ZONES_R):
+def _depot(dossier, fiche, zones=ZONES_AVEC_COMMIT_FALSE):
     (dossier / ".claude" / "agents").mkdir(parents=True)
     (dossier / ".claude" / "zones.toml").write_text(zones, encoding="utf-8")
     (dossier / ".claude" / "agents" / "r.md").write_text(fiche, encoding="utf-8")
@@ -91,7 +91,7 @@ def test_fiches_sans_outil_d_ecriture_pas_de_role_requis(tmp_path):
 
 def test_fiches_sans_bash_exigent_commit_false(tmp_path):
     fiche = FICHE.replace("Read, Write", "Read, Write, Edit")  # a Write, pas de Bash
-    pb = verif_memoire.verif_fiches(_depot(tmp_path / "a", fiche, zones=SANS_COMMIT))
+    pb = verif_memoire.verif_fiches(_depot(tmp_path / "a", fiche, zones=ZONES_SANS_CLE))
     assert any("pas de commit = false" in p for p in pb)
     ok = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
     assert verif_memoire.verif_fiches(_depot(tmp_path / "b", fiche, zones=ok)) == []
@@ -102,4 +102,10 @@ def test_fiches_avec_bash_refusent_commit_false(tmp_path):
     ok = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
     pb = verif_memoire.verif_fiches(_depot(tmp_path / "a", avec_bash, zones=ok))
     assert any("mais la fiche a Bash" in p for p in pb)
-    assert verif_memoire.verif_fiches(_depot(tmp_path / "b", avec_bash, zones=SANS_COMMIT)) == []
+    assert verif_memoire.verif_fiches(_depot(tmp_path / "b", avec_bash, zones=ZONES_SANS_CLE)) == []
+
+
+def test_commit_mal_type_signale(tmp_path):
+    zones = '[roles.r]\ncommit = "false"\nzones = ["x/**"]\n'
+    pb = verif_memoire.verif_fiches(_depot(tmp_path, FICHE, zones=zones))
+    assert any("doit être true ou false" in p for p in pb)

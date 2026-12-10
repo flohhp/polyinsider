@@ -5,9 +5,10 @@ Entrée : JSON de Claude Code sur stdin (UTF-8), dont `stop_hook_active`.
 Sortie 0 = l'agent peut finir ; 2 = il continue, avec le message de stderr comme consigne.
 Logique (fonctions pures, testées avec une sortie de `git status --porcelain` passée en argument) :
 1. stop_hook_active -> 0 (évite la boucle infinie) ;
+1bis. rôle `commit = false` (sans Bash) : jamais de blocage ; ligne « fichiers à commiter pour <rôle> » dans la boîte
+      pour sa zone, et ligne de l'étape 4 pour le reste ;
 2. sur main avec des fichiers modifiés dans la zone -> 2 ;
 3. fichiers modifiés ou nouveaux dans la zone, non commités -> 2 ;
-3bis. rôle `commit = false` (sans Bash) : pas de blocage, ligne « fichiers à commiter pour <rôle> » dans la boîte ;
 4. fichiers hors zone -> pas de blocage, ligne [OUVERT] dans boites/coordinateur.md ;
 5. sinon 0.
 `boites/*.md` est ignoré par les cas 2 à 4 : ces fichiers sont en ajout seul, écrits par tous, commités par le coordinateur.
@@ -65,8 +66,10 @@ def ligne_ouverte(role: str, hors: list[str], jour: str) -> str:
             f"peut-être écrits par Bash ou par un autre agent) : {', '.join(hors)} — [OUVERT]")
 
 
-def ligne_a_commiter(role: str, dans: list[str], jour: str) -> str:
-    return f"{jour} — de {role} — fichiers à commiter pour {role} : {', '.join(dans)} — [OUVERT]"
+def ligne_a_commiter(role: str, dans: list[str], jour: str, branche: str = "") -> str:
+    note = " (branche main !)" if branche == "main" else ""
+    return (f"{jour} — de {role} — fichiers à commiter pour {role}{note} (peut inclure des fichiers d'un autre agent) : "
+            f"{', '.join(dans)} — [OUVERT]")
 
 
 def decider(stop_hook_active: bool, branche: str, porcelain: str, zones: list[str], role: str,
@@ -77,7 +80,7 @@ def decider(stop_hook_active: bool, branche: str, porcelain: str, zones: list[st
         return 0, "", None
     dans, hors = separer(fichiers_modifies(porcelain), zones)
     if not peut_commiter:
-        lignes = ([ligne_a_commiter(role, dans, jour)] if dans else []) + ([ligne_ouverte(role, hors, jour)] if hors else [])
+        lignes = ([ligne_a_commiter(role, dans, jour, branche)] if dans else []) + ([ligne_ouverte(role, hors, jour)] if hors else [])
         return 0, "", chr(10).join(lignes) or None
     if dans and branche == "main":
         return 2, ("Tu as travaillé sur main : arrête-toi et rends compte au coordinateur. "
@@ -134,8 +137,11 @@ def main(argv=None, stdin=None) -> int:
         return 0  # ne pas piéger l'agent si le contrôle lui-même échoue
     code, message, lignes = decider(actif, branche, porcelain, zones, args.role, date.today().isoformat(),
                                     peut_commiter)
-    for ligne in (lignes or "").splitlines():
-        ajouter_a_la_boite(ligne)
+    try:
+        for ligne in (lignes or "").splitlines():
+            ajouter_a_la_boite(ligne)
+    except OSError as e:
+        print(f"Hook de fin de session : boîte illisible ({e})", file=sys.stderr)
     if message:
         print(message, file=sys.stderr)
     return code
