@@ -131,4 +131,5 @@ def main(argv=None, stdin=None) -> int:
 
 
 if __name__ == "__main__":
+    sys.stderr.reconfigure(encoding="utf-8")  # Windows : stderr en cp1252 par défaut
     sys.exit(main())
