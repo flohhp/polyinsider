@@ -30,7 +30,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Où on en est
 
-**Prochaine étape** : M0.2, écrire les fiches de rôle des agents. Ensuite, les contrats de données (M0.3), l'échantillon de test réservé (M0.5) et le recensement des méthodes statistiques dans les papiers (M1.1).
+**En cours** : M0.2, les fiches de rôle des agents (brief validé le 8 déc.). Ensuite, les contrats de données (M0.3), l'échantillon de test réservé (M0.5) et le recensement des méthodes statistiques dans les papiers (M1.1).
 
 ### P0 — Outils
 
@@ -40,7 +40,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - ✅ Accès aux API vérifié (avec VPN US).
 - ✅ Feuilles de route créées (cette version + `ROADMAP.md`) et règles de mise à jour partagées.
 - ✅ Projet rangé en dossiers (`data/raw`, `data/processed`, `notebooks/`, `src/`, `tests/`, `reports/`) ; les données et les secrets sont exclus de GitHub.
-- ⏳ Créer les sous-agents `codeur` et `relecteur`.
+- 🔄 M0.2 : fiches de rôle de 5 agents (ingénieur données, ingénieur signaux, relecteur, auditeur de backtest, bibliographe signaux), chacun limité à sa zone, et contrôle Git en fin de session.
 - ✅ Premier envoi sur GitHub : dépôt privé https://github.com/flohhp/polyinsider
 - ⏳ Petit module pour interroger l'API (avec mémoire cache et gestion des limites).
 - 🔄 **Essai du multi-agents** (plusieurs agents Claude qui travaillent ensemble). On peut revenir en arrière à tout moment :
@@ -122,6 +122,8 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - Jamais de clé privée dans le code ni sur GitHub.
 
 ## Journal
+
+- **8 déc. 2026** — 🔄 M0.2 démarrée : tu as validé le brief. Claude Code va écrire 5 fiches d'agents, un fichier unique qui dit où chacun peut écrire, un contrôle qui empêche un agent de finir sans avoir enregistré son travail dans Git, puis tester tout ça en réel. Les autres agents auront leur fiche quand leur mission arrivera.
 
 - **8 déc. 2026** — ✅ Tu as validé M0.0 (architecture), M0.1 et M0.1b (mémoire). La phase de mise en place de la mémoire est close ; prochaine mission : M0.2, les fiches de rôle.
 

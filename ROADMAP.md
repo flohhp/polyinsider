@@ -1,6 +1,6 @@
 # ROADMAP.md — objectifs, phases, tâches et missions
 
-> Niveau 3. Dernière mise à jour : 2026-12-06 (après le second audit).
+> Niveau 3. Dernière mise à jour : 2026-12-08 (M0.2 lancée).
 > Statut d'une **tâche** (P…, section 3) : `[A FAIRE]` `[EN COURS]` `[FAIT]` `[REPORTE]` `[ECHEC]` `[BLOQUE]` `[ABANDONNE]`.
 > Statut d'une **mission** (M…, section 2) : Proposée · À faire · En cours · Fait, à valider · Fait ✔ (validée par l'utilisateur) · Reporté · Abandonné.
 > Mission **critique** = importance « Critique » dans le tableau de la section 2 (sa fusion dans `main` demande en plus l'accord de l'utilisateur).
@@ -41,7 +41,7 @@ Vue d'ensemble pour l'utilisateur : tableau blanc https://claude.ai/artifact/T5e
 | M0.7 | Adopter le multi-agents : fusion de la branche d'essai dans `main` | P0.9 | Critique | — | Fait ✔ |
 | M0.1 | Restructurer la mémoire (CLAUDE.md court, règles par dossier, carte de propriété, hook de zone générique) | — | Critique | M0.7 | Fait ✔ |
 | M0.1b | Fiabiliser la mémoire (principes : `docs/decisions.md`, 2026-12-05) | — | Critique | M0.1 | Fait ✔ |
-| M0.2 | Fiches de rôle avec leur hook de zone, routine et hook de fin de session Git | P0.6 | Critique | M0.1b | À faire |
+| M0.2 | Fiches de rôle avec leur hook de zone, routine et hook de fin de session Git | P0.6 | Critique | M0.1b | En cours |
 | M0.3 | Contrats de données entre thèmes (formats, hash des entrées) | — | Critique | M0.1 | À faire |
 | M0.4 | Client API avec cache | P0.8 | Importante | — | À faire |
 | M0.5 | Isoler l'échantillon de test réservé à l'auditeur de backtest | — | Critique | M0.1 | À faire |
@@ -83,7 +83,7 @@ Tâches sans mission pour l'instant : P3.1 et P5.
 - `P0.3` [FAIT] Dépendances installées (liste : `docs/ressources.md`).
 - `P0.4` [FAIT] Accès aux API Polymarket vérifié via VPN US (routes `/v2/...` OK).
 - `P0.5` [FAIT] Arborescence créée : `data/raw/`, `data/processed/`, `notebooks/`, `src/polyinsider/`, `tests/`, `reports/` (fichiers `.gitkeep` pour que Git suive les dossiers vides). `data/` et `.env` ajoutés au `.gitignore`. 2026-11-30.
-- `P0.6` [A FAIRE] = **M0.2** (redéfinie le 2026-12-04) : écrire les fiches de rôle `.claude/agents/` selon l'architecture multi-agents (rôles, modèles, outils, hook de zone), plus la routine et le hook de fin de session Git.
+- `P0.6` [EN COURS] = **M0.2** (redéfinie le 2026-12-04) : écrire les fiches de rôle `.claude/agents/` selon l'architecture multi-agents (rôles, modèles, outils, hook de zone), plus la routine et le hook de fin de session Git.
 - `P0.7` [FAIT] Premier commit Git et dépôt GitHub privé (`docs/ressources.md`). 2026-11-30.
 - `P0.9` [EN COURS] **Passage au multi-agents.** 2026-12-04 : adopté comme nouvelle direction (M0.7, fusion dans `main`). Missions en cours : tableau de la section 2. Historique de l'essai : `journal/2026-12.md`.
 - `P0.8` [A FAIRE] = **M0.4**. Module `src/polyinsider/api.py` (à créer) : client Data API v2 minimal avec cache disque, gestion `429`, pagination par curseur. Test : récupérer /v2/status et /v2/biggest-winners.
