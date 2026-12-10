@@ -9,7 +9,8 @@ Logique (fonctions pures, testées avec une sortie de `git status --porcelain` p
       pour sa zone, et ligne de l'étape 4 pour le reste ;
 2. sur main avec des fichiers modifiés dans la zone -> 2 ;
 3. fichiers modifiés ou nouveaux dans la zone, non commités -> 2 ;
-4. fichiers hors zone -> pas de blocage, ligne [OUVERT] dans boites/coordinateur.md ;
+4. fichiers hors zone -> pas de blocage ;
+   aux cas 2 à 4, lignes [OUVERT] dans boites/coordinateur.md (« fichiers non commités de <rôle> », « hors de ma zone ») ;
 5. sinon 0.
 `boites/*.md` est ignoré par les cas 2 à 4 : ces fichiers sont en ajout seul, écrits par tous, commités par le coordinateur.
 """
@@ -72,6 +73,11 @@ def ligne_a_commiter(role: str, dans: list[str], jour: str, branche: str = "") -
             f"{', '.join(dans)} — [OUVERT]")
 
 
+def ligne_non_commites(role: str, dans: list[str], jour: str) -> str:
+    return (f"{jour} — de {role} — fichiers non commités de {role} (peut inclure des fichiers d'un autre agent) : "
+            f"{', '.join(dans)} — [OUVERT]")
+
+
 def decider(stop_hook_active: bool, branche: str, porcelain: str, zones: list[str], role: str,
             jour: str = "", peut_commiter: bool = True) -> tuple[int, str, str | None]:
     """Renvoie (code de sortie, message pour stderr, lignes à ajouter dans la boîte du coordinateur,
@@ -82,16 +88,16 @@ def decider(stop_hook_active: bool, branche: str, porcelain: str, zones: list[st
     if not peut_commiter:
         lignes = ([ligne_a_commiter(role, dans, jour, branche)] if dans else []) + ([ligne_ouverte(role, hors, jour)] if hors else [])
         return 0, "", chr(10).join(lignes) or None
+    lignes = ([ligne_non_commites(role, dans, jour)] if dans else []) + ([ligne_ouverte(role, hors, jour)] if hors else [])
+    signalement = chr(10).join(lignes) or None  # la boîte reçoit aussi les blocages : l'agent peut ne pas obéir
     if dans and branche == "main":
         return 2, ("Tu as travaillé sur main : arrête-toi et rends compte au coordinateur. "
-                   f"Fichiers de ta zone modifiés : {', '.join(dans)}"), None
+                   f"Fichiers de ta zone modifiés : {', '.join(dans)}"), signalement
     if dans:
         return 2, ("Fichiers de ta zone modifiés ou nouveaux et non commités : "
                    f"{', '.join(dans)}. Suis la skill fin-de-session. Si certains fichiers ne sont pas à toi "
-                   "(autre agent, coordinateur), ne les commite pas."), None
-    if hors:
-        return 0, "", ligne_ouverte(role, hors, jour)
-    return 0, "", None
+                   "(autre agent, coordinateur), ne les commite pas."), signalement
+    return 0, "", signalement
 
 
 def ajouter_a_la_boite(ligne: str, boite: Path = BOITE) -> bool:

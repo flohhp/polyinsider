@@ -22,7 +22,7 @@ def test_cas1_stop_hook_active():
 
 def test_cas2_travail_sur_main():
     code, msg, ligne = decide(" M src/polyinsider/api.py\n", branche="main")
-    assert code == 2 and "travaillé sur main" in msg and "api.py" in msg and ligne is None
+    assert code == 2 and "travaillé sur main" in msg and "api.py" in msg and "fichiers non commités de ingenieur-donnees" in ligne
 
 
 def test_cas3_zone_non_commitee():
@@ -50,7 +50,7 @@ def test_cas5_rien_a_signaler():
 
 def test_zone_et_hors_zone_melanges_bloque_sur_la_zone_seulement():
     code, msg, ligne = decide(" M src/polyinsider/api.py\n M ROADMAP.md\n")
-    assert code == 2 and "ROADMAP.md" not in msg and ligne is None
+    assert code == 2 and "ROADMAP.md" not in msg and "fichiers non commités" in ligne and "hors de ma zone" in ligne and len(ligne.splitlines()) == 2
 
 
 def test_lecture_de_git_status():
@@ -131,3 +131,13 @@ def test_ligne_a_commiter_dedoublonnee_et_branche(tmp_path):
     assert hook.ajouter_a_la_boite(hook.ligne_a_commiter("r", ["a.md", "b.md"], JOUR), boite) is True
     assert "branche main" in hook.ligne_a_commiter("r", ["a.md"], JOUR, "main")
     assert "branche main" not in hook.ligne_a_commiter("r", ["a.md"], JOUR, "mission/M0.2")
+
+
+def test_cas3_ecrit_aussi_dans_la_boite():
+    code, msg, lignes = decide(" M src/polyinsider/api.py\n")
+    assert code == 2 and lignes.endswith("[OUVERT]")
+    assert "fichiers non commités de ingenieur-donnees" in lignes and "api.py" in lignes
+
+
+def test_stop_hook_active_n_ecrit_rien_dans_la_boite():
+    assert decide(" M src/polyinsider/api.py\n", actif=True) == (0, "", None)
