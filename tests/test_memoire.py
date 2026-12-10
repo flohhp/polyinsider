@@ -52,7 +52,8 @@ hooks:
 ---
 corps
 """
-ZONES_R = '[roles.r]\nzones = ["x/**"]\n'
+SANS_COMMIT = '[roles.r]\nzones = ["x/**"]\n'
+ZONES_R = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
 
 
 def _depot(dossier, fiche, zones=ZONES_R):
@@ -86,3 +87,19 @@ def test_fiches_role_absent_de_zones(tmp_path):
 def test_fiches_sans_outil_d_ecriture_pas_de_role_requis(tmp_path):
     pb = verif_memoire.verif_fiches(_depot(tmp_path, FICHE.replace("Read, Write", "Read"), zones="[roles.autre]\n"))
     assert pb == ["zones.toml : rôle « autre » sans fiche dans .claude/agents/"]
+
+
+def test_fiches_sans_bash_exigent_commit_false(tmp_path):
+    fiche = FICHE.replace("Read, Write", "Read, Write, Edit")  # a Write, pas de Bash
+    pb = verif_memoire.verif_fiches(_depot(tmp_path / "a", fiche, zones=SANS_COMMIT))
+    assert any("pas de commit = false" in p for p in pb)
+    ok = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
+    assert verif_memoire.verif_fiches(_depot(tmp_path / "b", fiche, zones=ok)) == []
+
+
+def test_fiches_avec_bash_refusent_commit_false(tmp_path):
+    avec_bash = FICHE.replace("Read, Write", "Read, Write, Bash")
+    ok = '[roles.r]\ncommit = false\nzones = ["x/**"]\n'
+    pb = verif_memoire.verif_fiches(_depot(tmp_path / "a", avec_bash, zones=ok))
+    assert any("mais la fiche a Bash" in p for p in pb)
+    assert verif_memoire.verif_fiches(_depot(tmp_path / "b", avec_bash, zones=SANS_COMMIT)) == []

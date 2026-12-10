@@ -44,6 +44,7 @@ zones = [
 ]
 
 [roles.bibliographe-signaux]
+commit = false  # pas de Bash : le coordinateur commite à sa place
 zones = [
   "reports/**",
   ".claude/agent-memory/bibliographe-signaux/**",

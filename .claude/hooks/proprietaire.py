@@ -72,6 +72,13 @@ def charger_zones(role: str, fichier: Path = FICHIER_ZONES) -> list[str]:
     return list(config.get("commun", [])) + list(roles[role].get("zones", []))
 
 
+def role_peut_commiter(role: str, fichier: Path = FICHIER_ZONES) -> bool:
+    """False si `commit = false` pour ce rôle dans zones.toml (rôle sans Bash : le coordinateur commite)."""
+    with open(fichier, "rb") as f:
+        config = tomllib.load(f)
+    return config.get("roles", {}).get(role, {}).get("commit", True) is not False
+
+
 def chemin_de_l_entree(donnees: dict) -> str | None:
     """Chemin visé par l'outil d'écriture, None si l'outil n'écrit pas.
     Lève ValueError si un outil d'écriture n'a aucune clé de chemin connue (refus par prudence)."""

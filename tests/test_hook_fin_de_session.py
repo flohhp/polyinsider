@@ -75,3 +75,38 @@ def test_ajout_a_la_boite_sans_doublon(tmp_path):
     assert hook.ajouter_a_la_boite(hook.ligne_ouverte("relecteur", ["y.md"], JOUR), boite) is True
     lignes = boite.read_text(encoding="utf-8").splitlines()
     assert lignes[-2].startswith(JOUR) and lignes[-1].endswith("[OUVERT]") and len(lignes) == 4
+
+
+def decide_sans_bash(porcelain, branche="mission/M0.2", actif=False):
+    return hook.decider(actif, branche, porcelain.replace(chr(10), chr(0)), ZONES, "bibliographe-signaux", JOUR,
+                        peut_commiter=False)
+
+
+def test_role_sans_bash_ne_bloque_pas_et_signale_a_commiter():
+    code, msg, lignes = decide_sans_bash(" M src/polyinsider/api.py\n")
+    assert code == 0 and msg == ""
+    assert "fichiers à commiter pour bibliographe-signaux : src/polyinsider/api.py" in lignes
+    assert lignes.endswith("[OUVERT]") and lignes.startswith(JOUR)
+
+
+def test_role_sans_bash_sur_main_ne_bloque_pas_non_plus():
+    code, _, lignes = decide_sans_bash(" M src/polyinsider/api.py\n", branche="main")
+    assert code == 0 and "à commiter" in lignes
+
+
+def test_role_sans_bash_zone_et_hors_zone_deux_lignes():
+    code, _, lignes = decide_sans_bash(" M src/polyinsider/api.py\n M ROADMAP.md\n")
+    assert code == 0 and len(lignes.splitlines()) == 2
+    assert "à commiter" in lignes.splitlines()[0] and "hors de ma zone" in lignes.splitlines()[1]
+
+
+def test_role_sans_bash_rien_a_signaler():
+    assert decide_sans_bash("") == (0, "", None)
+    assert decide_sans_bash(" M src/polyinsider/api.py\n", actif=True) == (0, "", None)
+
+
+def test_zones_toml_commit_false_seulement_pour_les_roles_sans_bash():
+    p = hook.proprietaire
+    assert p.role_peut_commiter("bibliographe-signaux") is False
+    assert p.role_peut_commiter("ingenieur-donnees") is True
+    assert p.role_peut_commiter("inconnu") is True

@@ -7,6 +7,7 @@ Logique (fonctions pures, testées avec une sortie de `git status --porcelain` p
 1. stop_hook_active -> 0 (évite la boucle infinie) ;
 2. sur main avec des fichiers modifiés dans la zone -> 2 ;
 3. fichiers modifiés ou nouveaux dans la zone, non commités -> 2 ;
+3bis. rôle `commit = false` (sans Bash) : pas de blocage, ligne « fichiers à commiter pour <rôle> » dans la boîte ;
 4. fichiers hors zone -> pas de blocage, ligne [OUVERT] dans boites/coordinateur.md ;
 5. sinon 0.
 `boites/*.md` est ignoré par les cas 2 à 4 : ces fichiers sont en ajout seul, écrits par tous, commités par le coordinateur.
@@ -64,12 +65,20 @@ def ligne_ouverte(role: str, hors: list[str], jour: str) -> str:
             f"peut-être écrits par Bash ou par un autre agent) : {', '.join(hors)} — [OUVERT]")
 
 
+def ligne_a_commiter(role: str, dans: list[str], jour: str) -> str:
+    return f"{jour} — de {role} — fichiers à commiter pour {role} : {', '.join(dans)} — [OUVERT]"
+
+
 def decider(stop_hook_active: bool, branche: str, porcelain: str, zones: list[str], role: str,
-            jour: str = "") -> tuple[int, str, str | None]:
-    """Renvoie (code de sortie, message pour stderr, ligne à ajouter dans la boîte du coordinateur)."""
+            jour: str = "", peut_commiter: bool = True) -> tuple[int, str, str | None]:
+    """Renvoie (code de sortie, message pour stderr, lignes à ajouter dans la boîte du coordinateur,
+    séparées par un saut de ligne). Rôle sans Bash (peut_commiter=False) : jamais de blocage, le coordinateur commite."""
     if stop_hook_active:
         return 0, "", None
     dans, hors = separer(fichiers_modifies(porcelain), zones)
+    if not peut_commiter:
+        lignes = ([ligne_a_commiter(role, dans, jour)] if dans else []) + ([ligne_ouverte(role, hors, jour)] if hors else [])
+        return 0, "", chr(10).join(lignes) or None
     if dans and branche == "main":
         return 2, ("Tu as travaillé sur main : arrête-toi et rends compte au coordinateur. "
                    f"Fichiers de ta zone modifiés : {', '.join(dans)}"), None
@@ -117,13 +126,15 @@ def main(argv=None, stdin=None) -> int:
         actif = False
     try:
         zones = proprietaire.charger_zones(args.role)
+        peut_commiter = proprietaire.role_peut_commiter(args.role)
         branche = git("branch", "--show-current").strip()
         porcelain = git("status", "--porcelain=v1", "-z", "-uall")
     except (ValueError, OSError, subprocess.CalledProcessError) as e:
         print(f"Hook de fin de session : {e}", file=sys.stderr)
         return 0  # ne pas piéger l'agent si le contrôle lui-même échoue
-    code, message, ligne = decider(actif, branche, porcelain, zones, args.role, date.today().isoformat())
-    if ligne:
+    code, message, lignes = decider(actif, branche, porcelain, zones, args.role, date.today().isoformat(),
+                                    peut_commiter)
+    for ligne in (lignes or "").splitlines():
         ajouter_a_la_boite(ligne)
     if message:
         print(message, file=sys.stderr)

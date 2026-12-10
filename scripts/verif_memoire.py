@@ -194,6 +194,7 @@ def verif_fiches(racine: Path = RACINE) -> list[str]:
     problemes = []
     zones = tomllib.loads((racine / ".claude" / "zones.toml").read_text(encoding="utf-8"))
     roles = set(zones.get("roles", {}))
+    sans_commit = {r for r, c in zones.get("roles", {}).items() if c.get("commit", True) is False}
     avec_fiche = set()
     for p in sorted((racine / ".claude" / "agents").glob("*.md")):
         fiche = lire_fiche(p.read_text(encoding="utf-8"))
@@ -208,6 +209,11 @@ def verif_fiches(racine: Path = RACINE) -> list[str]:
             problemes.append(f"{nom} : name « {role} » différent du nom du fichier")
         if role not in roles:
             problemes.append(f"{nom} : rôle « {role} » absent de .claude/zones.toml")
+        sans_bash = "Bash" not in fiche["tools"]
+        if sans_bash and role in roles and role not in sans_commit:
+            problemes.append(f"{nom} : écrit sans Bash mais pas de commit = false dans zones.toml")
+        if not sans_bash and role in sans_commit:
+            problemes.append(f"{nom} : commit = false dans zones.toml mais la fiche a Bash")
         for evenement, script in (("PreToolUse", "proprietaire.py"), ("Stop", "fin_de_session.py")):
             if not any(script in c and c.rstrip().endswith(f"--role {role}") for c in fiche["hooks"][evenement]):
                 problemes.append(f"{nom} : hook {evenement} ({script} --role {role}) absent")
