@@ -40,3 +40,22 @@ Non faits, comme demandé : casse hexadécimale, `../x`, concurrence, jokers Duc
 - 5 `xfail(strict)` qui passent maintenant (XPASS strict) : `test_complet_refuse_infini`, `test_verifier_manifeste_contrat_non_texte`, `test_trouver_refuse_parquet_corrompu`, `test_trouver_refuse_parquet_remplace_par_autre_schema`, `test_ecrire_propre_possible_apres_ecriture_sale_au_meme_commit` : le relecteur doit retirer leur `xfail`.
 - 3 tests appellent `identifiant(...)` avec 5 arguments (`test_identifiant_ordre_cles_imbriquees_et_chemins_windows`, `test_identifiant_distingue_bool_int_str_et_none`, `test_identifiant_sensible_a_empreinte_type_et_commit`) : TypeError, à adapter (ajouter `code_propre`).
 Tous les tests de `tests/test_donnees_contrats.py` passent.
+
+## Étape 5 — contrat `marches` produit depuis `data/raw/markets.parquet`
+
+Code : `src/polyinsider/data/marches.py` (`uv run python -m polyinsider.data.marches`), tests `tests/test_donnees_marches.py` (3 tests), commités avant la production (`M0.3: production du contrat marches`). `uv run pytest` : 162 passed, 4 xfailed. Aucun fichier non commité dans `src/` ni `docs/contrats.toml` au moment de la production.
+
+**Production** (aucune lecture de `users.parquet`, rien hors `data/processed/donnees/`) :
+- Empreinte de `markets.parquet` écrite dans `data/processed/donnees/empreintes_brutes.json` : `591252151d4b0e2d...c9cad7`.
+- 1re commande : 14,6 s (18 s avec le démarrage), fichier produit, `verifier(complet=True)` -> **0 problème**.
+- 2e commande identique : « retrouvé sans recalcul », 1,1 s (dont la vérification complète), toujours 3 fichiers dans `data/processed/donnees/` (aucun nouveau).
+- Fichiers : `data/processed/donnees/marches/marches__fb77ee38.parquet` (37 042 857 octets) et `marches__fb77ee38.manifest.json` ; cache `empreintes_brutes.json` (183 octets).
+- Identifiant : `fb77ee38b18efc7700e98578920a262c623d600c609cb91df098ed209bab9bfe` ; commit du code `af1ed74a04d920f7fc7522694e312d970cd62708` ; `code_propre = true` ; 734 790 lignes.
+
+**Comptes**
+- Marchés : 734 790 ; fermés : 684 077 ; résolus (paiements exactement 0/1, somme 1) : 581 241 ; fermés non résolus : 102 836 (bug B1).
+- Fermés non résolus, paiements les plus fréquents (token1/token2) : 0,5/0,5 : 32 071 ; 0,0005/0,9995 : 21 894 ; 0,9995/0,0005 : 13 227 ; 0,505/0,495 : 5 756 ; 0,495/0,505 : 2 240 ; 0,1/0,9 : 878 ; 0,005/0,995 : 761 ; 0,9/0,1 : 686.
+- Paiements NULL (illisibles) parmi les fermés : 175 (ils sont aussi dans les « non résolus »).
+- Non calculé : nombre de `neg_risk` vides (ma requête de comptage était mal écrite) ; la vérification complète n'a rien signalé.
+
+**Choix** : `ferme = (closed = 1) IS TRUE` (closed vide -> faux) ; `ts_*` = `floor(epoch(...))` (indépendant du fuseau Europe/Paris de la session) ; `resolu` suit `charger_resolutions` (même règle). Relancer avec un code non propre : `ecrire` lève `FileExistsError` à la 2e exécution (même identifiant sale, pas d'écrasement) ; voulu.
