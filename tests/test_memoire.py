@@ -109,3 +109,72 @@ def test_commit_mal_type_signale(tmp_path):
     zones = '[roles.r]\ncommit = "false"\nzones = ["x/**"]\n'
     pb = verif_memoire.verif_fiches(_depot(tmp_path, FICHE, zones=zones))
     assert any("doit être true ou false" in p for p in pb)
+
+
+def test_contrats():
+    assert verif_memoire.verif_contrats() == []
+
+
+def test_schemas_dupliques():
+    assert verif_memoire.verif_schemas_dupliques() == []
+
+
+ZONES_CONTRATS = '[roles.r]\nzones = ["data/processed/donnees/**"]\n'
+CONTRAT_OK = """[contrats.a]
+version = 1
+statut = "fixe"
+producteur = "r"
+dossier = "donnees/a"
+cle = ["x"]
+colonnes.x = { type = "string" }
+"""
+
+
+def _depot_contrats(dossier, contrats, src=None):
+    for d in ("docs", ".claude", "src"):
+        (dossier / d).mkdir(parents=True)
+    (dossier / "docs" / "contrats.toml").write_text(contrats, encoding="utf-8")
+    (dossier / ".claude" / "zones.toml").write_text(ZONES_CONTRATS, encoding="utf-8")
+    for nom, texte in (src or {}).items():
+        (dossier / "src" / nom).write_text(texte, encoding="utf-8")
+    return dossier
+
+
+def test_contrats_cas_valide(tmp_path):
+    assert verif_memoire.verif_contrats(_depot_contrats(tmp_path, CONTRAT_OK)) == []
+
+
+def test_contrats_champ_manquant(tmp_path):
+    pb = verif_memoire.verif_contrats(_depot_contrats(tmp_path, CONTRAT_OK.replace('dossier = "donnees/a"\n', "")))
+    assert len(pb) == 1 and "dossier" in pb[0]
+
+
+def test_contrats_type_inconnu_et_cle_absente(tmp_path):
+    texte = CONTRAT_OK.replace('type = "string"', 'type = "int32"').replace('cle = ["x"]', 'cle = ["y"]')
+    assert len(verif_memoire.verif_contrats(_depot_contrats(tmp_path, texte))) == 2
+
+
+def test_contrats_producteur_inconnu_ou_hors_zone(tmp_path):
+    pb = verif_memoire.verif_contrats(_depot_contrats(tmp_path / "a", CONTRAT_OK.replace('"r"', '"zz"')))
+    assert len(pb) == 1 and "absent" in pb[0]
+    pb = verif_memoire.verif_contrats(_depot_contrats(tmp_path / "b", CONTRAT_OK.replace("donnees/a", "signaux/a")))
+    assert len(pb) == 1 and "hors de la zone" in pb[0]
+    # un dossier qui commence comme la zone sans en être un sous-dossier est refusé
+    pb = verif_memoire.verif_contrats(_depot_contrats(tmp_path / "c", CONTRAT_OK.replace("donnees/a", "donneesX/a")))
+    assert len(pb) == 1
+
+
+def test_contrats_esquisse_sans_role_accepte(tmp_path):
+    texte = CONTRAT_OK.replace('"fixe"', '"esquisse"').replace('"r"', '"2a / 2d"')
+    assert verif_memoire.verif_contrats(_depot_contrats(tmp_path, texte)) == []
+
+
+def test_contrats_fichier_illisible(tmp_path):
+    pb = verif_memoire.verif_contrats(_depot_contrats(tmp_path, "[contrats.a\n"))
+    assert len(pb) == 1 and "illisible" in pb[0]
+
+
+def test_schemas_dupliques_detecte_hors_contrats_py(tmp_path):
+    src = {"autre.py": 'TYPES = {"x": "string"}\n', "contrats.py": 'T = {"x": "string"}\n', "ok.py": "y = 1\n"}
+    pb = verif_memoire.verif_schemas_dupliques(_depot_contrats(tmp_path, CONTRAT_OK, src))
+    assert len(pb) == 1 and "autre.py:1" in pb[0]

@@ -225,12 +225,77 @@ def verif_fiches(racine: Path = RACINE) -> list[str]:
     return problemes
 
 
+CLES_CONTRAT = ("version", "statut", "producteur", "dossier", "cle", "colonnes")
+TYPES_CONTRAT = {"string", "int64", "float64", "bool"}
+
+
+def _contrats(racine: Path) -> dict:
+    return tomllib.loads((racine / "docs" / "contrats.toml").read_text(encoding="utf-8")).get("contrats", {})
+
+
+def _dans_zone(chemin: str, zones: list[str]) -> bool:
+    """Vrai si `chemin` est sous un motif « dossier/** » de la liste."""
+    return any(z.endswith("/**") and (chemin + "/").startswith(z[:-2]) for z in zones)
+
+
+def verif_contrats(racine: Path = RACINE) -> list[str]:
+    """docs/contrats.toml : champs, types, clés ; un contrat fixe a pour producteur un rôle dont la zone couvre son dossier."""
+    try:
+        contrats = _contrats(racine)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        return [f"docs/contrats.toml illisible : {e}"]
+    roles = tomllib.loads((racine / ".claude" / "zones.toml").read_text(encoding="utf-8")).get("roles", {})
+    problemes = []
+    for nom, c in contrats.items():
+        manque = [k for k in CLES_CONTRAT if k not in c]
+        if manque:
+            problemes.append(f"contrat {nom} : champs manquants {manque}")
+            continue
+        for col, spec in c["colonnes"].items():
+            if spec.get("type") not in TYPES_CONTRAT:
+                problemes.append(f"contrat {nom} : colonne {col} de type « {spec.get('type')} » hors {sorted(TYPES_CONTRAT)}")
+        for col in c["cle"]:
+            if col not in c["colonnes"]:
+                problemes.append(f"contrat {nom} : colonne de clé « {col} » absente des colonnes")
+        if c["statut"] not in ("fixe", "esquisse"):
+            problemes.append(f"contrat {nom} : statut « {c['statut']} » (attendu fixe ou esquisse)")
+        if c["statut"] == "fixe":
+            role = c["producteur"]
+            if role not in roles:
+                problemes.append(f"contrat {nom} : producteur « {role} » absent de .claude/zones.toml")
+            elif not _dans_zone(f"data/processed/{c['dossier']}", roles[role].get("zones", [])):
+                problemes.append(f"contrat {nom} : data/processed/{c['dossier']}/ hors de la zone de {role}")
+    return problemes
+
+
+def verif_schemas_dupliques(racine: Path = RACINE) -> list[str]:
+    """Aucun fichier de src/ (hors contrats.py) ne déclare « "colonne": "type" » pour une colonne d'un contrat."""
+    try:
+        contrats = _contrats(racine)
+    except (OSError, tomllib.TOMLDecodeError):
+        return []  # déjà signalé par verif_contrats
+    colonnes = {col for c in contrats.values() for col in c.get("colonnes", {})}
+    if not colonnes:
+        return []
+    motif = re.compile(r"""["'](%s)["']\s*:\s*["'](string|int64|float64|bool)["']""" % "|".join(map(re.escape, colonnes)))
+    problemes = []
+    for p in sorted((racine / "src").rglob("*.py")):
+        if p.name == "contrats.py":
+            continue
+        for n, ligne in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            if m := motif.search(ligne):
+                problemes.append(f"{rel(p) if p.is_relative_to(RACINE) else p.name}:{n} déclare un schéma de contrat ({m.group(1)}) : lire docs/contrats.toml")
+    return problemes
+
+
 CONTROLES = {
     "Chemins": verif_chemins,
     "Obsolescence": verif_obsolescence,
     "Quasi-copies": verif_quasi_copies,
     "Missions": verif_missions,
     "Fiches de rôle": verif_fiches,
+    "Contrats": verif_contrats,
+    "Schémas dupliqués": verif_schemas_dupliques,
 }
 
 
