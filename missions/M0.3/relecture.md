@@ -1,0 +1,44 @@
+# Relecture M0.3 étape 3 : `polyinsider.contrats`
+
+Relecteur (Sonnet, neuf), 2026-12-11. Code relu : `src/polyinsider/contrats.py`, `tests/test_donnees_contrats.py`, `docs/contrats.toml`. Tests indépendants : `tests/relecteur/test_contrats_relecture.py` (20 tests verts, 8 `xfail(strict=True)` qui documentent les défauts ci-dessous).
+
+## Points
+
+1. **À corriger** : `trouver` réutilise un Parquet corrompu ou remplacé (`contrats.py:315-323`). Il ne regarde que le manifeste. Scénario : `p.write_bytes(b"n'importe quoi")` avec manifeste intact, et `trouver` renvoie `p`. Un Parquet d'un autre schéma passe aussi. Correction : appeler `verifier(parquet, racine=racine)` (métadonnées seulement, rapide) et renvoyer `None` s'il y a des problèmes. Tests : `test_trouver_refuse_parquet_corrompu`, `test_trouver_refuse_parquet_remplace_par_autre_schema`.
+
+2. **À corriger** : un fichier écrit avec un code non propre bloque la place (`contrats.py:380`). Le manifeste porte `code_propre = false` et l'identifiant ne contient pas ce drapeau. Si le code redevient propre au même commit, `trouver` renvoie `None` (voulu), mais `ecrire` lève `FileExistsError` : il faut que l'utilisateur supprime le fichier à la main. Sur un calcul de 39 minutes, c'est pénible. Avis sur le point douteux de l'auteur : la règle « jamais repris » est bien appliquée, mais le blocage est un défaut de conception. Corrections possibles : (a) quand le code n'est pas propre, écrire sous un autre nom (`<contrat>__<id8>__sale.parquet`) pour ne pas occuper la place du fichier propre ; (b) refuser d'écrire si le code n'est pas propre, sauf paramètre explicite `autoriser_code_non_propre=True`. Il ne faut pas ajouter `code_propre` à l'identifiant sans le dire : la règle de `docs/contrats.toml` (ligne 7) liste les composantes. Test : `test_ecrire_propre_possible_apres_ecriture_sale_au_meme_commit`.
+
+3. **À corriger** : `id_trade` avec hash, `(hash, wallet, cote)`, ignore `condition_id` et `direction` (`contrats.py:213-214`). Brief-conforme, mais deux ordres d'un même wallet, de même côté, dans une même transaction (marchés différents, ou achat et vente) ont le même identifiant. Résultat : doublon de clé dans `fills`, que `verifier(complet=True)` signalera, mais sans solution côté producteur. À faire vérifier par `ingenieur-donnees` sur `users.parquet` (existe-t-il plusieurs lignes `taker` par transaction pour un même wallet ?). Si oui, ajouter `condition_id` et `direction` au hash (décision du chef de projet, car le brief l'impose). Test : `test_id_trade_hash_distingue_les_marches`. Le repli (sans hash) a le même risque quand deux ordres identiques tombent la même seconde.
+
+4. **À corriger (léger)** : `verifier(complet=True)` accepte `+inf` et `-inf` (`contrats.py:463-469`). Seul NaN est contrôlé. `usd_amount = inf` passe (min = 0 seulement), de même `score` et `profit`. Correction : compter `isinf` pour les colonnes float64 comme pour NaN. Test : `test_complet_refuse_infini`.
+
+5. **À corriger (léger)** : `verifier` plante avec un `TypeError` si le manifeste contient `"contrat": ["x"]` (liste non hachable, `contrats.py:491`). La fonction doit renvoyer une liste de problèmes. Correction : `if not isinstance(nom, str) or nom not in contrats`. Test : `test_verifier_manifeste_contrat_non_texte`.
+
+6. **Remarque** : casse des hexadécimaux non normalisée dans `id_trade` (`0xAB` et `0xab` : deux identifiants). La convention Q7 impose le minuscule en amont, mais un oubli de producteur donnerait des doublons invisibles. Soit `.lower()` dans `id_trade` (et `lower()` en SQL), soit vérifier la convention dans `verifier(complet=True)`. Test : `test_id_trade_insensible_a_la_casse_hex`.
+
+7. **Remarque** : la convention « wallet et condition_id en hexadécimal minuscule avec 0x » (Q7) n'est qu'un commentaire de `docs/contrats.toml`, aucun contrôle ne la fait respecter. Idée pour le chef de projet : contrainte `format = "hex0x"` dans le TOML et contrôle dans `verifier`. Je ne modifie pas le fichier.
+
+8. **Remarque** : `empreinte_brute("../x")` accepte un chemin relatif sortant du dépôt (`_relatif`, `contrats.py:37-39` ne contrôle que les chemins absolus). Clé de cache hors dépôt, sans danger immédiat. Test : `test_cache_refuse_chemin_relatif_hors_racine`.
+
+9. **Remarque** : le chaînage D4 s'appuie sur l'identifiant du manifeste, pas sur le contenu du Parquet. Un Parquet remplacé par un autre de même schéma et même nombre de lignes passe `verifier` et `trouver`. C'est le choix du brief ; une empreinte de contenu dans le manifeste (coûteuse sur 3,7 Go) ou au moins la taille du fichier réglerait en partie le point 1. Je recommande d'enregistrer `taille_octets` dans le manifeste et de la comparer.
+
+10. **Remarque** : `ecrire` n'est pas sûr en cas d'écritures concurrentes (contrôle d'existence puis `os.replace` : le second écrit par-dessus le premier). Même nom `.tmp` pour deux processus. À traiter seulement si on lance deux producteurs en parallèle. Même chose pour le cache d'empreintes (lecture, modification, écriture : une mise à jour peut être perdue, sans conséquence grave : elle se recalcule).
+
+11. **Remarque** : le cache d'empreinte ne détecte pas un fichier modifié qui garde exactement la même taille et la même date (copie avec dates conservées). Limite inhérente à D4, à connaître ; le test avec un écart d'une nanoseconde passe.
+
+12. **Remarque** : `read_parquet('<chemin>')` de DuckDB interprète `*`, `?` et `[ ]` comme des jokers (`contrats.py:442`, `528`). Un dépôt placé dans un dossier contenant `[` serait mal lu. Peu probable ; l'auteur utilise `str(parquet)` dans `lire` et `as_posix` dans le contrôle complet (incohérent, sans effet ici).
+
+13. **Remarque** : `identifiant` distingue `1` et `1.0` dans les paramètres (JSON `1` et `1.0`) : un appelant qui passe tantôt un entier, tantôt un flottant recalcule inutilement. Sens sûr (jamais de faux positif), pas de correction demandée. Idem pour NFC/NFD des accents et la casse des chemins Windows (sens sûr).
+
+14. **Remarque** : `trouver` renvoie `None` silencieusement pour un contrat inconnu (faute de frappe) ; une `ValueError` serait plus claire. `ecrire` n'exécute pas `verifier(complet=True)` avant d'écrire (brief : schéma seulement, conforme).
+
+15. **Remarque** : tests de l'auteur. Solides sur l'essentiel (identifiant, canonique, cache, accents, refus d'écraser). Faiblesses : aucun test d'échec pendant l'écriture (atomicité, ajouté dans mes tests), aucun doublon de clé composite avec NULL, `trouver` jamais testé avec un Parquet abîmé, `test_complet_prix_hors_bornes` contient une condition `"2 lignes" not in x` sans objet. Aucun test ne passe avec un code faux de manière évidente.
+
+## Points vérifiés sans défaut
+Identifiant canonique (ordre des clés, des entrées, `\` converti), bool/int/str/None distincts ; cache refuse un écart d'une nanoseconde de mtime ; chemin absolu et relatif donnent la même clé ; écriture : un échec pendant le manifeste ou le renommage ne laisse ni `.tmp` ni Parquet orphelin, et on peut recommencer ; `trouver` utilise bien le dernier commit touchant `src/` ou `docs/contrats.toml` (pas HEAD), renvoie `None` si le code est sale, si `code_propre` n'est pas exactement `true`, si le manifeste est absent, illisible ou non-objet ; `complet` détecte doublons (clé composite, y compris avec NULL), vides, chaînes vides, bornes (inclusives), valeurs hors liste, NaN.
+
+## `docs/contrats.toml`
+Aucun défaut de syntaxe. Voir le point 7 (convention Q7 non vérifiable). `producteur = "2a / 2d (fiches à créer)"` de `gains_copie` n'est pas un rôle : acceptable pour une esquisse, mais l'étape 4 ne doit pas l'exiger.
+
+## Avis global
+Bloquant restant : **non**. Les points 1 à 3 sont à corriger avant le premier usage réel en production (1 et 2 par `ingenieur-donnees` ; 3 demande une vérification des données et une décision du chef de projet avant M1.2). Le contrat `marches` de l'étape 5 (clé `condition_id`, pas d'`id_trade`) n'est pas concerné par le point 3.
