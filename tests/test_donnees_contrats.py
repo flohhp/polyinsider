@@ -426,52 +426,67 @@ def test_racine_avec_accents_et_espaces(tmp_path):
 
 def lignes_trade():
     return pd.DataFrame({
-        "transaction_hash": ["0xh1", "0xh2", None, ""],
+        "transaction_hash": ["0xh1", "0xh1", "0xh2", "0xhé ü"],
+        "log_index": [0, 1, 7, 123456789],
         "wallet": ["0xw1", "0xw1", "0xw2", "0xw3"],
         "cote": ["token1", "token2", "token1", "token2"],
-        "condition_id": ["0xc1", "0xc1", "0xc2", "0xc2"],
-        "direction": ["BUY", "SELL", "BUY", "SELL"],
-        "ts": [1700000000, 1700000001, 1700000002, 1700000003],
-        "token_amount": [12.345678, 0.1 + 0.2, 1e-7, 123456789.123456],
     })
 
 
 def test_id_trade_python_egal_duckdb():
     df = lignes_trade()
-    sql = ct.id_trade_sql()
-    attendu = duckdb.sql(f"SELECT {sql} AS i FROM df").df()["i"].tolist()
+    attendu = duckdb.sql(f"SELECT {ct.id_trade_sql()} AS i FROM df").df()["i"].tolist()
     assert attendu == ct.id_trades_pandas(df)
-    assert all(len(i) == 32 for i in attendu)
-    sans_hash = df.drop(columns=["transaction_hash"])
-    sql2 = ct.id_trade_sql(transaction_hash=None)
-    a = duckdb.sql(f"SELECT {sql2} AS i FROM sans_hash").df()["i"].tolist()
-    b = [
-        ct.id_trade(l["wallet"], l["cote"], None, l["condition_id"], l["direction"], l["ts"],
-                    l["token_amount"])
-        for l in sans_hash.to_dict("records")
-    ]
-    assert a == b
+    assert attendu == [ct.id_trade(h, i) for h, i in zip(df["transaction_hash"], df["log_index"])]
+    assert all(len(i) == 32 for i in attendu) and len(set(attendu)) == 4
+    # noms de colonnes personnalisés
+    autre = df.rename(columns={"transaction_hash": "h", "log_index": "li"})
+    assert duckdb.sql(f"SELECT {ct.id_trade_sql('h', 'li')} AS i FROM autre").df()["i"].tolist() == attendu
 
 
-def test_id_trade_sensible_a_chaque_champ():
-    base = dict(wallet="w", cote="token1", condition_id="c", direction="BUY", ts=5, token_amount=2.5)
-    ref = ct.id_trade(**base)
-    assert ref == ct.id_trade(**base)
-    for champ, autre in [("wallet", "w2"), ("cote", "token2"), ("condition_id", "c2"),
-                         ("direction", "SELL"), ("ts", 6), ("token_amount", 2.6)]:
-        assert ct.id_trade(**{**base, champ: autre}) != ref, champ
-    avec = dict(wallet="w", cote="token1", transaction_hash="0xh")
-    ref_h = ct.id_trade(**avec)
-    assert ref_h != ref
-    for champ, autre in [("wallet", "w2"), ("cote", "token2"), ("transaction_hash", "0xh2")]:
-        assert ct.id_trade(**{**avec, champ: autre}) != ref_h, champ
-    # avec un hash, les autres champs ne comptent pas
-    assert ct.id_trade(**avec, condition_id="zz", ts=1) == ref_h
+def test_id_trade_sensible_a_chaque_champ_et_seuls_ces_champs():
+    ref = ct.id_trade("0xh", 3)
+    assert ref == ct.id_trade("0xh", 3) == ct.id_trade("0xh", 3.0)
+    assert ct.id_trade("0xh2", 3) != ref
+    assert ct.id_trade("0xh", 4) != ref
+    # wallet et cote ne comptent pas : mêmes hash et log_index, même identifiant
+    df = pd.DataFrame({"transaction_hash": ["0xh", "0xh"], "log_index": [3, 3],
+                       "wallet": ["a", "b"], "cote": ["token1", "token2"]})
+    assert len(set(ct.id_trades_pandas(df))) == 1
 
 
-def test_id_trade_champ_manquant():
-    with pytest.raises(ValueError):
-        ct.id_trade("w", "token1")
+@pytest.mark.parametrize("hash_, index, texte", [
+    (None, 1, "transaction_hash vide"), ("", 1, "transaction_hash vide"),
+    (float("nan"), 1, "transaction_hash vide"),
+    ("0xh", None, "log_index vide"), ("0xh", float("nan"), "log_index vide"),
+    ("0xh", 1.5, "entier"), ("0xh", True, "entier"), ("0xh", "3", "entier"),
+])
+def test_id_trade_erreurs_claires_python(hash_, index, texte):
+    with pytest.raises(ValueError, match=texte):
+        ct.id_trade(hash_, index)
+
+
+def test_id_trade_erreurs_claires_pandas():
+    df = pd.DataFrame({"transaction_hash": ["0xh", None, "", "0xk"], "log_index": [1, 2, None, 4]})
+    with pytest.raises(ValueError, match="transaction_hash vide sur 2 lignes"):
+        ct.id_trades_pandas(df)
+    df = pd.DataFrame({"transaction_hash": ["0xh", "0xk"], "log_index": [1.0, float("nan")]})
+    with pytest.raises(ValueError, match="log_index vide sur 1 lignes"):
+        ct.id_trades_pandas(df)
+    assert ct.id_trades_pandas(pd.DataFrame({"transaction_hash": ["0xh"], "log_index": [2.0]})) == [
+        ct.id_trade("0xh", 2)]
+
+
+@pytest.mark.parametrize("valeurs, texte", [
+    ("(NULL, 1)", "transaction_hash vide"), ("('', 1)", "transaction_hash vide"),
+    ("('0xh', NULL)", "log_index vide"), ("('0xh', 'NaN'::DOUBLE)", "log_index vide"),
+    ("('0xh', 1.5::DOUBLE)", "entier"),
+])
+def test_id_trade_erreurs_claires_sql(valeurs, texte):
+    requete = (f"SELECT {ct.id_trade_sql('h', 'li')} FROM "
+               f"(SELECT * FROM (VALUES {valeurs}) t(h, li))")
+    with pytest.raises(duckdb.Error, match=texte):
+        duckdb.sql(requete).fetchall()
 
 
 # --- corrections après relecture ----------------------------------------------------------

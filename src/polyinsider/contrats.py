@@ -203,54 +203,59 @@ def identifiant(contrat, version, parametres, entrees, commit, code_propre) -> s
 # 5. Identifiant d'un trade ------------------------------------------------------------------
 
 
-def _unites_millionniemes(token_amount) -> int:
-    """Montant en millionièmes, arrondi à l'entier le plus proche (identique en SQL)."""
-    return int(math.floor(float(token_amount) * 1000000 + 0.5))
+def _hash_manquant(valeur) -> bool:
+    """Vrai si le hash de transaction est absent (None, NaN ou chaîne vide)."""
+    return valeur is None or (isinstance(valeur, float) and math.isnan(valeur)) or valeur == ""
 
 
-def id_trade(wallet, cote, transaction_hash=None, condition_id=None, direction=None, ts=None,
-             token_amount=None) -> str:
-    """Identifiant d'un ordre (32 hex) : (hash, wallet, cote) si hash, sinon les six champs."""
-    if transaction_hash:
-        champs = ["h", transaction_hash, wallet, cote]
-    else:
-        champs = ["c", wallet, condition_id, cote, direction, ts, token_amount]
-    if any(c is None for c in champs):
-        raise ValueError("id_trade : champ manquant (aucune valeur vide admise)")
-    if not transaction_hash:
-        champs[5] = str(int(ts))
-        champs[6] = str(_unites_millionniemes(token_amount))
-    return hashlib.sha256("|".join(str(c) for c in champs).encode("utf-8")).hexdigest()[:32]
+def _index_manquant(valeur) -> bool:
+    """Vrai si le log_index est absent (None ou NaN)."""
+    return valeur is None or (isinstance(valeur, float) and math.isnan(valeur))
+
+
+def _entier(valeur) -> int:
+    """log_index en entier ; refuse un booléen, un texte ou un flottant non entier."""
+    if isinstance(valeur, bool) or isinstance(valeur, str):
+        raise ValueError(f"id_trade : log_index doit être un entier, reçu {valeur!r}")
+    try:
+        entier = int(valeur)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"id_trade : log_index doit être un entier, reçu {valeur!r}") from None
+    if entier != valeur:
+        raise ValueError(f"id_trade : log_index doit être un entier, reçu {valeur!r}")
+    return entier
+
+
+def id_trade(transaction_hash, log_index) -> str:
+    """Identifiant d'un ordre : SHA-256 (32 hex) de (transaction_hash, log_index), sans repli."""
+    if _hash_manquant(transaction_hash):
+        raise ValueError("id_trade : transaction_hash vide")
+    if _index_manquant(log_index):
+        raise ValueError("id_trade : log_index vide")
+    texte = f"{transaction_hash}|{_entier(log_index)}"
+    return hashlib.sha256(texte.encode("utf-8")).hexdigest()[:32]
 
 
 def id_trades_pandas(df) -> list[str]:
-    """Identifiants d'un DataFrame (colonnes wallet, cote, transaction_hash facultatif, etc.)."""
-    def champ(ligne, nom):
-        v = ligne.get(nom)
-        return None if v is None or (isinstance(v, float) and math.isnan(v)) else v
-
-    noms = ["transaction_hash", "wallet", "cote", "condition_id", "direction", "ts", "token_amount"]
-    return [
-        id_trade(**{n: champ(l, n) for n in noms})
-        for l in df.to_dict("records")
-    ]
+    """Identifiants d'un DataFrame (colonnes transaction_hash et log_index) ; erreur claire si vides."""
+    manquants_hash = sum(_hash_manquant(v) for v in df["transaction_hash"])
+    manquants_index = sum(_index_manquant(v) for v in df["log_index"])
+    if manquants_hash:
+        raise ValueError(f"id_trade : colonne transaction_hash vide sur {manquants_hash} lignes")
+    if manquants_index:
+        raise ValueError(f"id_trade : colonne log_index vide sur {manquants_index} lignes")
+    return [id_trade(h, i) for h, i in zip(df["transaction_hash"], df["log_index"])]
 
 
-def id_trade_sql(wallet="wallet", cote="cote", transaction_hash="transaction_hash",
-                 condition_id="condition_id", direction="direction", ts="ts",
-                 token_amount="token_amount") -> str:
-    """Fragment SQL DuckDB qui donne la même valeur que `id_trade` (colonnes sans valeur vide)."""
-    repli = (
-        f"concat_ws('|', 'c', {wallet}, {condition_id}, {cote}, {direction}, "
-        f"CAST({ts} AS BIGINT)::VARCHAR, "
-        f"CAST(floor({token_amount} * 1000000 + 0.5) AS BIGINT)::VARCHAR)"
-    )
-    if transaction_hash is None:
-        return f"left(sha256({repli}), 32)"
-    avec_hash = f"concat_ws('|', 'h', {transaction_hash}, {wallet}, {cote})"
+def id_trade_sql(transaction_hash="transaction_hash", log_index="log_index") -> str:
+    """Fragment SQL DuckDB de même valeur que `id_trade` ; la requête échoue si une valeur est vide."""
+    idx = f"CAST({log_index} AS DOUBLE)"
     return (
-        f"left(sha256(CASE WHEN {transaction_hash} IS NOT NULL AND {transaction_hash} <> '' "
-        f"THEN {avec_hash} ELSE {repli} END), 32)"
+        f"CASE WHEN {transaction_hash} IS NULL OR {transaction_hash} = '' "
+        f"THEN error('id_trade : transaction_hash vide') "
+        f"WHEN {log_index} IS NULL OR isnan({idx}) THEN error('id_trade : log_index vide') "
+        f"WHEN {idx} <> floor({idx}) THEN error('id_trade : log_index doit être un entier') "
+        f"ELSE left(sha256(concat({transaction_hash}, '|', CAST({log_index} AS BIGINT)::VARCHAR)), 32) END"
     )
 
 

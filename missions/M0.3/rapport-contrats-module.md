@@ -59,3 +59,13 @@ Code : `src/polyinsider/data/marches.py` (`uv run python -m polyinsider.data.mar
 - Non calculé : nombre de `neg_risk` vides (ma requête de comptage était mal écrite) ; la vérification complète n'a rien signalé.
 
 **Choix** : `ferme = (closed = 1) IS TRUE` (closed vide -> faux) ; `ts_*` = `floor(epoch(...))` (indépendant du fuseau Europe/Paris de la session) ; `resolu` suit `charger_resolutions` (même règle). Relancer avec un code non propre : `ecrire` lève `FileExistsError` à la 2e exécution (même identifiant sale, pas d'écrasement) ; voulu.
+
+## id_trade (hash, log_index)
+
+Décision de l'utilisateur, après test de `log_index` sur 9 groupes de lignes de `users.parquet` : `log_index` n'est jamais vide (y compris sur les lignes `taker`), (`transaction_hash`, `log_index`) est unique, 0 doublon. Nouvelle règle, sans repli : `id_trade` = SHA-256 (32 hex) de `"<transaction_hash>|<log_index>"`. Cela corrige aussi le point 3 de la relecture (deux ordres d'un même wallet dans une transaction ne se confondent plus) ; wallet et cote ne comptent plus.
+
+Dans `src/polyinsider/contrats.py` : `id_trade(transaction_hash, log_index)`, `id_trades_pandas(df)`, `id_trade_sql(transaction_hash="transaction_hash", log_index="log_index")`. Supprimés : la formule de repli, `_unites_millionniemes`, les paramètres wallet, cote, condition_id, direction, ts, token_amount.
+- Erreurs claires : hash vide (None, NaN, `''`) ou `log_index` vide (None, NaN) -> `ValueError` ; en pandas, le message donne la colonne et le nombre de lignes (« transaction_hash vide sur 2 lignes ») ; en SQL, `error('...')` dans un `CASE` fait échouer la requête. `log_index` doit être entier : un booléen, un texte ou un flottant non entier est refusé (un flottant entier comme `3.0`, produit par pandas quand la colonne a des vides, est accepté et vaut `3`).
+- Tests (`tests/test_donnees_contrats.py`) : Python = DuckDB (colonnes par défaut et personnalisées), sensibilité au hash et au `log_index`, wallet et cote sans effet, erreurs Python / pandas / SQL.
+
+**Tests** : `uv run pytest` -> 173 passed, 4 xfailed, 2 failed. Les 2 échecs sont dans `tests/relecteur/test_contrats_relecture.py` (non modifié), à cause de l'ancienne signature : `test_id_trade_deterministe_et_independant_des_types_numeriques` et `test_id_trade_familles_h_et_c_distinctes` (TypeError). Les xfail strict `test_id_trade_hash_distingue_les_marches` et `test_id_trade_insensible_a_la_casse_hex` restent « xfail » mais seulement parce qu'ils appellent l'ancienne signature (TypeError) : le relecteur doit les réécrire. Casse hexadécimale non normalisée (non demandé). `marches` non reproduit : le changement de `src/` change l'identifiant, la production sera refaite après la relecture.
