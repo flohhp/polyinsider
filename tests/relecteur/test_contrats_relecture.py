@@ -357,51 +357,61 @@ def test_id_trade_sql_erreur_meme_si_une_seule_ligne_est_mauvaise():
 
 # --- défauts constatés (relecture.md, « Relecture id_trade ») ---
 
-@pytest.mark.xfail(strict=True, reason="np.bool_ passe (isinstance bool est faux) : True devient log_index 1, collision avec 1")
 def test_id_trade_refuse_le_booleen_numpy():
     import numpy as np
     with pytest.raises(ValueError):
         ct.id_trade("0xh", np.True_)
 
 
-@pytest.mark.xfail(strict=True, reason="dtype pandas 'boolean' : np.bool_ accepté, comme log_index 1")
 def test_id_trade_pandas_refuse_une_colonne_booleenne_nullable():
     df = pd.DataFrame({"transaction_hash": ["a"], "log_index": pd.array([True], dtype="boolean")})
     with pytest.raises(ValueError):
         ct.id_trades_pandas(df)
 
 
-@pytest.mark.xfail(strict=True, reason="SQL accepte un log_index booléen ou texte (cast DOUBLE implicite) que Python refuse")
 @pytest.mark.parametrize("literal", ["true", "'3'", "'3.0'"])
 def test_id_trade_sql_refuse_booleen_et_texte_comme_python(literal):
     with pytest.raises(duckdb.Error):
         _sql_id(f"('0xh', {literal})")
 
 
-@pytest.mark.xfail(strict=True, reason="un hash qui n'est pas du texte (entier, octets, NaN float32) est accepté et haché via str()")
 @pytest.mark.parametrize("hash_", [5, b"ab", 1.5, __import__("numpy").float32("nan")])
 def test_id_trade_refuse_un_hash_non_texte(hash_):
     with pytest.raises(ValueError):
         ct.id_trade(hash_, 1)
 
 
-@pytest.mark.xfail(strict=True, reason="pd.NA comme hash : TypeError « boolean value of NA is ambiguous » au lieu de ValueError claire")
 def test_id_trade_hash_pd_na_donne_une_valueerror():
     with pytest.raises(ValueError, match="transaction_hash vide"):
         ct.id_trade(pd.NA, 1)
 
 
-@pytest.mark.xfail(strict=True, reason="colonne pandas avec <NA> : message « doit être un entier » au lieu de « vide sur N lignes »")
 def test_id_trades_pandas_na_compte_comme_vide():
     df = pd.DataFrame({"transaction_hash": ["a", "b"], "log_index": pd.array([1, pd.NA], dtype="Int64")})
     with pytest.raises(ValueError, match="log_index vide sur 1"):
         ct.id_trades_pandas(df)
 
 
-@pytest.mark.xfail(strict=True, reason="Python accepte un log_index > 2**63 (id calculé) ; SQL échoue : même donnée, deux résultats")
 def test_id_trade_python_refuse_hors_bigint_comme_sql():
+    for valeur in (2**70, 2**63, -2**63 - 1, float(2**63), 1e20):
+        with pytest.raises(ValueError):
+            ct.id_trade("0xh", valeur)
+    # bornes incluses, identiques en SQL
+    df = pd.DataFrame({"h": ["0xh", "0xh"], "li": pd.array([2**63 - 1, -2**63], dtype="Int64")})
+    sql = duckdb.sql(f"SELECT {ct.id_trade_sql('h', 'li')} i FROM df").df()["i"].tolist()
+    assert sql == [ct.id_trade("0xh", 2**63 - 1), ct.id_trade("0xh", -2**63)]
+    for litteral in ("9223372036854775808::HUGEINT", "1e20::DOUBLE", "12345678901234567890::DECIMAL(38,0)"):
+        with pytest.raises(duckdb.Error):
+            _sql_id(f"('0xh', {litteral})")
+
+
+@pytest.mark.xfail(strict=True, reason="SQL : un DECIMAL à fraction minuscule (3.0000000000000000001) passe le test d'entier par le détour DOUBLE et vaut 3 ; Python le refuse")
+def test_id_trade_sql_decimal_non_entier_refuse_comme_python():
+    import decimal
     with pytest.raises(ValueError):
-        ct.id_trade("0xh", 2**70)
+        ct.id_trade("0xh", decimal.Decimal("3.0000000000000000001"))
+    with pytest.raises(duckdb.Error):
+        _sql_id("('0xh', 3.0000000000000000001::DECIMAL(30,19))")
 
 
 @pytest.mark.xfail(strict=True, reason="pas de normalisation de casse : 0xAB et 0xab donnent deux identifiants (Q7)")

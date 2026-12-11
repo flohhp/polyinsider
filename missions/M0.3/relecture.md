@@ -83,3 +83,21 @@ Aucun bloquant. Points :
 **Tests retirés/réécrits** (ancienne signature à six champs) : `test_id_trade_deterministe_et_independant_des_types_numeriques` et `test_id_trade_familles_h_et_c_distinctes` supprimés (famille de repli disparue), remplacés par `test_id_trade_valeur_de_reference_et_types_numeriques` et `test_id_trade_pas_de_collision_par_concatenation` ; `test_id_trade_hash_distingue_les_marches` supprimé (le défaut était voulu par la décision : le marché ne compte plus, `log_index` le remplace) ; `test_id_trade_insensible_a_la_casse_hex` réécrit pour la nouvelle signature (toujours xfail).
 
 **Avis global : bloquant restant : non.** Les points 1 à 3 sont à corriger avant la production de `fills` (M1.2), par `ingenieur-donnees` ; leurs tests sont des xfail stricts qui passeront au vert à ce moment-là.
+
+## Confirmation id_trade (diff 53634ef..a2dbd94)
+
+- **Point 1 (np.bool_, dtype `boolean`) : confirmé.** `_entier` refuse `np.bool_` ; colonne pandas `boolean` refusée. Test `test_id_trade_refuse_le_booleen_numpy` et `..._pandas_refuse_une_colonne_booleenne_nullable` : xfail retirés, passent.
+- **Point 2 (SQL plus permissif) : confirmé.** `typeof(log_index)` doit être entier, FLOAT, DOUBLE ou DECIMAL ; BOOLEAN et VARCHAR sont refusés (`test_id_trade_sql_refuse_booleen_et_texte_comme_python`, 3 cas, xfail retiré).
+- **Point 3 (hash non texte) : confirmé** en Python (`isinstance str`, `np.str_` reste accepté) et en SQL (`typeof(hash) = VARCHAR`, BLOB et entier refusés).
+- **Points 4, 5 (pd.NA) : confirmés.** `_vide` utilise `pd.isna` : `pd.NA` hash donne la `ValueError` claire, `Int64`/`Float64` avec `<NA>` donnent « vide sur N lignes ». Un tableau ou une liste passés en hash ou en index donne une `ValueError`, pas d'exception sourde.
+- **Point 6 (hors BIGINT) : confirmé.** Python refuse hors [-2^63, 2^63-1] (entiers, `np.uint64(2^63)`, `float(2^63)`) ; les bornes -2^63 et 2^63-1 passent et sont égales en SQL ; HUGEINT, DOUBLE 1e20, DECIMAL(38,0) hors plage échouent en SQL. Test renforcé (bornes, SQL) ; xfail retiré.
+- **Point 7 (casse hexadécimale)** : non décidé, xfail conservé.
+
+Contrôle des défauts possibles introduits par les nouveaux contrôles : aucune valeur valide refusée. Égalité Python/SQL vérifiée (même valeur, ou erreur des deux côtés) sur BIGINT (y compris 2^63-1 et -2^63 via une vraie colonne), INTEGER 16777217, UTINYINT, UBIGINT 2^63-1, UHUGEINT, FLOAT, DOUBLE (1e18, -2^63), DECIMAL(3,1) et DECIMAL(38,0), colonnes pandas `int64[pyarrow]`, `Float64`, `UInt64`, `Int64`, `np.integer`, `np.str_` pour le hash. Colonnes entièrement vides (None) : erreur dans les deux langages.
+
+Résidus, tous sans effet sur des données réelles :
+1. **Remarque** : un DECIMAL avec fraction inférieure à la précision d'un DOUBLE (`3.0000000000000000001::DECIMAL(30,19)`) est accepté en SQL (vaut 3 via le détour DOUBLE) alors que Python (`Decimal`) le refuse. Jamais produit par un Parquet de ce projet. Test `test_id_trade_sql_decimal_non_entier_refuse_comme_python` (xfail strict).
+2. **Remarque** : message différent pour des colonnes mal typées en SQL : une colonne `log_index` entièrement NULL non typée ou une colonne hash entièrement None disent « doit être un entier / du texte » et non « vide ». Erreur dans tous les cas.
+3. Piège de test : `-9223372036854775808::BIGINT` en littéral SQL échoue au parsing (négation d'un nombre trop grand), pas dans le code ; avec une vraie colonne, la borne passe.
+
+**Bloquant restant : non.** Seul xfail id_trade restant en dehors du point 1 : la casse hexadécimale (décision attendue).
