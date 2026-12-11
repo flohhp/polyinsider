@@ -183,8 +183,8 @@ def _normaliser_entrees(entrees) -> list[dict]:
     return sorted(sortie, key=lambda e: (e["chemin"], e["empreinte"], e["type"]))
 
 
-def identifiant(contrat, version, parametres, entrees, commit) -> str:
-    """SHA-256 (hexadécimal) d'un JSON canonique de contrat, version, paramètres, entrées, commit."""
+def identifiant(contrat, version, parametres, entrees, commit, code_propre) -> str:
+    """SHA-256 (hexadécimal) d'un JSON canonique de contrat, version, paramètres, entrées, commit, code propre."""
     _verifier_json(parametres)
     corps = {
         "contrat": contrat,
@@ -192,6 +192,7 @@ def identifiant(contrat, version, parametres, entrees, commit) -> str:
         "parametres": parametres,
         "entrees": _normaliser_entrees(entrees),
         "commit": commit,
+        "code_propre": bool(code_propre),
     }
     texte = json.dumps(
         corps, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
@@ -303,16 +304,21 @@ def trouver(contrat, parametres, entrees, racine=None) -> Path | None:
     """Chemin d'un fichier déjà produit avec le même identifiant et un code propre, sinon None."""
     racine = _racine(racine)
     contrats = charger_contrats(racine)
-    if contrat not in contrats or contrats[contrat]["statut"] == "esquisse":
+    if contrat not in contrats:
+        raise ValueError(f"contrat inconnu : {contrat}")
+    if contrats[contrat]["statut"] == "esquisse":
         return None
     commit, propre = etat_du_code(racine)
     if not propre:
         return None
     ident = identifiant(
-        contrat, contrats[contrat]["version"], parametres, _resoudre_entrees(entrees, racine), commit
+        contrat, contrats[contrat]["version"], parametres, _resoudre_entrees(entrees, racine), commit,
+        True,
     )
     parquet = _chemin_sortie(contrats, contrat, ident, racine)
     if not parquet.is_file():
+        return None
+    if verifier(parquet, racine=racine):
         return None
     try:
         manifeste = _lire_manifeste(parquet)
@@ -374,7 +380,7 @@ def ecrire(donnees, contrat, parametres, entrees, mission, producteur, racine=No
     _verifier_json(parametres)
     entrees_ok = _resoudre_entrees(entrees, racine)
     commit, propre = etat_du_code(racine)
-    ident = identifiant(contrat, c["version"], parametres, entrees_ok, commit)
+    ident = identifiant(contrat, c["version"], parametres, entrees_ok, commit, propre)
     parquet = _chemin_sortie(contrats, contrat, ident, racine)
     manifeste_chemin = _chemin_manifeste(parquet)
     if parquet.exists() or manifeste_chemin.exists():
@@ -462,7 +468,9 @@ def _problemes_contenu(parquet: Path, c: dict) -> list[str]:
                 problemes.append(f"colonne {col} : {n} chaînes vides (colonne non nullable)")
         if type_ == "float64" and (n := compter(f"isnan({q})")):
             problemes.append(f"colonne {col} : {n} valeurs NaN")
-        hors_nan = f"{q} IS NOT NULL" + (f" AND NOT isnan({q})" if type_ == "float64" else "")
+        if type_ == "float64" and (n := compter(f"isinf({q})")):
+            problemes.append(f"colonne {col} : {n} valeurs infinies (+inf ou -inf)")
+        hors_nan = f"{q} IS NOT NULL" + (f" AND NOT isnan({q}) AND NOT isinf({q})" if type_ == "float64" else "")
         if "min" in spec and (n := compter(f"{hors_nan} AND {q} < {spec['min']}")):
             problemes.append(f"colonne {col} : {n} lignes sous le minimum {spec['min']}")
         if "max" in spec and (n := compter(f"{hors_nan} AND {q} > {spec['max']}")):
@@ -488,13 +496,15 @@ def verifier(chemin, complet=False, racine=None) -> list[str]:
         return [f"manifeste illisible pour {parquet.name} : {e}"]
     contrats = charger_contrats(racine)
     nom = manifeste.get("contrat")
-    if nom not in contrats:
+    if not isinstance(nom, str) or nom not in contrats:
         return [f"contrat {nom!r} du manifeste absent de {FICHIER_CONTRATS}"]
     c = contrats[nom]
     problemes = []
     if manifeste.get("version") != c["version"]:
         problemes.append(f"version {manifeste.get('version')} du manifeste, contrat en version {c['version']}")
-    ident = str(manifeste.get("identifiant", ""))
+    ident = manifeste.get("identifiant", "")
+    if not isinstance(ident, str):
+        return problemes + [f"identifiant du manifeste illisible : {ident!r}"]
     if parquet.name != f"{nom}__{ident[:8]}.parquet" or len(ident) != 64:
         problemes.append(f"identifiant du manifeste ({ident[:8]}) différent du nom de fichier {parquet.name}")
     try:

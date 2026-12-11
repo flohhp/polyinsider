@@ -132,23 +132,24 @@ def test_trouver_meme_entrees(racine):
 def test_identifiant_sensible_et_canonique():
     e1 = {"chemin": "a/b", "empreinte": "1", "type": "brut"}
     e2 = {"chemin": "c", "empreinte": "2", "type": "contrat"}
-    base = ct.identifiant("c", 1, {"a": 1, "b": 2}, [e1, e2], "k")
-    assert base == ct.identifiant("c", 1, {"b": 2, "a": 1}, [e2, e1], "k")
-    assert base == ct.identifiant("c", 1, {"a": 1, "b": 2}, [{**e1, "chemin": "a\\b"}, e2], "k")
-    assert base != ct.identifiant("c", 1, {"a": 1, "b": 3}, [e1, e2], "k")
-    assert base != ct.identifiant("c", 1, {"a": 1, "b": 2}, [{**e1, "empreinte": "9"}, e2], "k")
-    assert base != ct.identifiant("c", 2, {"a": 1, "b": 2}, [e1, e2], "k")
-    assert base != ct.identifiant("c", 1, {"a": 1, "b": 2}, [e1, e2], "autre")
-    assert base != ct.identifiant("d", 1, {"a": 1, "b": 2}, [e1, e2], "k")
+    base = ct.identifiant("c", 1, {"a": 1, "b": 2}, [e1, e2], "k", True)
+    assert base == ct.identifiant("c", 1, {"b": 2, "a": 1}, [e2, e1], "k", True)
+    assert base == ct.identifiant("c", 1, {"a": 1, "b": 2}, [{**e1, "chemin": "a\\b"}, e2], "k", True)
+    assert base != ct.identifiant("c", 1, {"a": 1, "b": 3}, [e1, e2], "k", True)
+    assert base != ct.identifiant("c", 1, {"a": 1, "b": 2}, [{**e1, "empreinte": "9"}, e2], "k", True)
+    assert base != ct.identifiant("c", 2, {"a": 1, "b": 2}, [e1, e2], "k", True)
+    assert base != ct.identifiant("c", 1, {"a": 1, "b": 2}, [e1, e2], "autre", True)
+    assert base != ct.identifiant("d", 1, {"a": 1, "b": 2}, [e1, e2], "k", True)
+    assert base != ct.identifiant("c", 1, {"a": 1, "b": 2}, [e1, e2], "k", False)
 
 
 def test_identifiant_refuse_types_non_json():
     with pytest.raises(TypeError):
-        ct.identifiant("c", 1, {"a": {1, 2}}, [], "k")
+        ct.identifiant("c", 1, {"a": {1, 2}}, [], "k", True)
     with pytest.raises(TypeError):
-        ct.identifiant("c", 1, {"a": float("nan")}, [], "k")
+        ct.identifiant("c", 1, {"a": float("nan")}, [], "k", True)
     with pytest.raises(TypeError):
-        ct.identifiant("c", 1, {1: "a"}, [], "k")
+        ct.identifiant("c", 1, {1: "a"}, [], "k", True)
 
 
 def test_identifiant_stable_apres_commit_hors_src(racine):
@@ -190,12 +191,20 @@ def test_trouver_none_si_ecrit_avec_code_non_propre(racine):
     assert manifeste["code_propre"] is False
     with pytest.warns(UserWarning, match="code non propre"):
         ct.lire(p, racine=racine)
-    # le code redevient propre au même commit : le fichier reste non réutilisable
+    # le code redevient propre au même commit : le fichier sale n'est jamais repris
     (racine / "src" / "mod.py").write_text("A = 1\n", encoding="utf-8")
     assert ct.etat_du_code(racine)[1] is True
     assert ct.trouver("essai", {"p": 1}, [], racine=racine) is None
-    with pytest.raises(FileExistsError, match="supprimer"):
-        ecrire(racine)
+
+
+def test_ecriture_sale_puis_propre_coexistent(racine):
+    (racine / "src" / "mod.py").write_text("A = 3\n", encoding="utf-8")
+    sale = ecrire(racine)
+    (racine / "src" / "mod.py").write_text("A = 1\n", encoding="utf-8")
+    assert ct.trouver("essai", {"p": 1}, [], racine=racine) is None
+    propre = ecrire(racine)
+    assert propre != sale and sale.exists() and propre.exists()
+    assert ct.trouver("essai", {"p": 1}, [], racine=racine) == propre
 
 
 def test_trouver_none_si_manifeste_absent_ou_illisible(racine):
@@ -463,3 +472,53 @@ def test_id_trade_sensible_a_chaque_champ():
 def test_id_trade_champ_manquant():
     with pytest.raises(ValueError):
         ct.id_trade("w", "token1")
+
+
+# --- corrections après relecture ----------------------------------------------------------
+
+
+def test_trouver_refuse_parquet_corrompu_ou_remplace(racine):
+    p = ecrire(racine)
+    sauvegarde = p.read_bytes()
+    p.write_bytes(b"n'importe quoi")
+    assert ct.trouver("essai", {"p": 1}, [], racine=racine) is None
+    duckdb.sql("SELECT 'a' AS id").write_parquet(str(p))
+    assert ct.trouver("essai", {"p": 1}, [], racine=racine) is None
+    p.write_bytes(sauvegarde)
+    assert ct.trouver("essai", {"p": 1}, [], racine=racine) == p
+
+
+def test_trouver_contrat_inconnu_leve_une_erreur(racine):
+    with pytest.raises(ValueError, match="inconnu"):
+        ct.trouver("essay", {}, [], racine=racine)
+
+
+def test_complet_refuse_infini(racine):
+    rel = duckdb.sql(
+        "SELECT 'a' AS id, 1::BIGINT AS ts, 'token1' AS cote, 'inf'::DOUBLE AS prix, "
+        "NULL::VARCHAR AS note, true AS ok"
+    )
+    pb = ct.verifier(ecrire(racine, rel), complet=True, racine=racine)
+    assert any("colonne prix" in x and "1 valeurs infinies" in x for x in pb)
+    assert not any("maximum" in x for x in pb)
+    rel = duckdb.sql(
+        "SELECT 'a' AS id, 1::BIGINT AS ts, 'token1' AS cote, '-inf'::DOUBLE AS prix, "
+        "NULL::VARCHAR AS note, true AS ok"
+    )
+    pb = ct.verifier(ecrire(racine, rel, parametres={"p": 2}), complet=True, racine=racine)
+    assert any("colonne prix" in x and "infinies" in x for x in pb)
+
+
+@pytest.mark.parametrize("champ, valeur", [
+    ("contrat", ["x"]), ("contrat", {"a": 1}), ("contrat", 3), ("identifiant", ["x"]),
+    ("identifiant", 5), ("version", ["x"]), ("nombre_lignes", {"a": 1}),
+])
+def test_verifier_manifeste_mal_forme_ne_plante_pas(racine, champ, valeur):
+    p = ecrire(racine)
+    m = p.with_name(p.name.replace(".parquet", ".manifest.json"))
+    data = json.loads(m.read_text("utf-8"))
+    data[champ] = valeur
+    m.write_text(json.dumps(data), encoding="utf-8")
+    assert ct.verifier(p, racine=racine)
+    assert ct.verifier(p, complet=True, racine=racine)
+    assert ct.trouver("essai", {"p": 1}, [], racine=racine) is None

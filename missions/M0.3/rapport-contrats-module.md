@@ -25,3 +25,18 @@
 7. **Fichiers lus** : brief du sous-agent, `missions/M0.3/brief.md`, `docs/contrats.toml`, `.claude/zones.toml`, `.claude/rules/donnees.md`, `docs/pieges.md` (Q7), `pyproject.toml`.
 
 8. **Questions ouvertes** : point « collision » ci-dessus ; faut-il faire entrer `code_propre` dans l'identifiant ? L'échantillon `users.parquet` (une ligne `taker` par transaction) n'a pas été revérifié ici.
+
+## Corrections après relecture (2026-12-11)
+
+Fait, dans `src/polyinsider/contrats.py` et `tests/test_donnees_contrats.py` :
+1. **Décision de l'utilisateur** : `code_propre` entre dans l'identifiant (`identifiant(contrat, version, parametres, entrees, commit, code_propre)`, paramètre obligatoire, sans valeur par défaut pour ne pas l'oublier). `ecrire` l'utilise avec la propreté réelle, `trouver` avec `True` (et renvoie `None` si le code est sale aujourd'hui). Un fichier sale et un fichier propre du même calcul ont des noms différents et coexistent ; `trouver` ne reprend toujours jamais un manifeste `code_propre = false`. Tests : `test_ecriture_sale_puis_propre_coexistent` (nouveau), test du fichier sale adapté (plus de blocage).
+2. `trouver` appelle `verifier(parquet)` (métadonnées) et renvoie `None` au moindre problème (Parquet corrompu ou schéma remplacé).
+3. `verifier(complet=True)` signale `+inf` / `-inf` dans les colonnes float64 (un infini n'est pas compté en plus dans min/max).
+4. `verifier` ne plante plus sur un manifeste mal formé (`contrat`, `identifiant` non texte ; version ou nombre de lignes de type étrange) : il renvoie un problème.
+5. `trouver` avec un contrat inconnu lève `ValueError`.
+Non faits, comme demandé : casse hexadécimale, `../x`, concurrence, jokers DuckDB, `id_trade` (point 3 de la relecture, au coordinateur).
+
+**Tests** : `uv run pytest` -> 8 failed, 138 passed, 4 xfailed. Les 8 échecs sont tous dans `tests/relecteur/test_contrats_relecture.py` (non modifié) :
+- 5 `xfail(strict)` qui passent maintenant (XPASS strict) : `test_complet_refuse_infini`, `test_verifier_manifeste_contrat_non_texte`, `test_trouver_refuse_parquet_corrompu`, `test_trouver_refuse_parquet_remplace_par_autre_schema`, `test_ecrire_propre_possible_apres_ecriture_sale_au_meme_commit` : le relecteur doit retirer leur `xfail`.
+- 3 tests appellent `identifiant(...)` avec 5 arguments (`test_identifiant_ordre_cles_imbriquees_et_chemins_windows`, `test_identifiant_distingue_bool_int_str_et_none`, `test_identifiant_sensible_a_empreinte_type_et_commit`) : TypeError, à adapter (ajouter `code_propre`).
+Tous les tests de `tests/test_donnees_contrats.py` passent.
