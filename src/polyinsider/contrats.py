@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import duckdb
+import numpy as np
+import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -203,26 +205,41 @@ def identifiant(contrat, version, parametres, entrees, commit, code_propre) -> s
 # 5. Identifiant d'un trade ------------------------------------------------------------------
 
 
+BIGINT_MIN, BIGINT_MAX = -(2**63), 2**63 - 1
+
+
+def _vide(valeur) -> bool:
+    """Vrai si la valeur est absente (None, NaN, pd.NA) ; une chaîne n'est jamais « absente » ici."""
+    if valeur is None:
+        return True
+    if isinstance(valeur, (str, bytes)):
+        return False
+    resultat = pd.isna(valeur)
+    return isinstance(resultat, (bool, np.bool_)) and bool(resultat)
+
+
 def _hash_manquant(valeur) -> bool:
-    """Vrai si le hash de transaction est absent (None, NaN ou chaîne vide)."""
-    return valeur is None or (isinstance(valeur, float) and math.isnan(valeur)) or valeur == ""
+    """Vrai si le hash de transaction est absent (None, NaN, pd.NA ou chaîne vide)."""
+    return _vide(valeur) or (isinstance(valeur, str) and valeur == "")
 
 
 def _index_manquant(valeur) -> bool:
-    """Vrai si le log_index est absent (None ou NaN)."""
-    return valeur is None or (isinstance(valeur, float) and math.isnan(valeur))
+    """Vrai si le log_index est absent (None, NaN ou pd.NA)."""
+    return _vide(valeur)
 
 
 def _entier(valeur) -> int:
-    """log_index en entier ; refuse un booléen, un texte ou un flottant non entier."""
-    if isinstance(valeur, bool) or isinstance(valeur, str):
-        raise ValueError(f"id_trade : log_index doit être un entier, reçu {valeur!r}")
+    """log_index en entier int64 ; refuse booléens (Python et numpy), texte, non entier, hors plage."""
+    erreur = ValueError(f"id_trade : log_index doit être un entier int64, reçu {valeur!r}")
+    if isinstance(valeur, (bool, np.bool_, str, bytes)):
+        raise erreur
     try:
         entier = int(valeur)
+        egal = entier == valeur
     except (TypeError, ValueError, OverflowError):
-        raise ValueError(f"id_trade : log_index doit être un entier, reçu {valeur!r}") from None
-    if entier != valeur:
-        raise ValueError(f"id_trade : log_index doit être un entier, reçu {valeur!r}")
+        raise erreur from None
+    if not egal or not BIGINT_MIN <= entier <= BIGINT_MAX:
+        raise erreur
     return entier
 
 
@@ -230,6 +247,8 @@ def id_trade(transaction_hash, log_index) -> str:
     """Identifiant d'un ordre : SHA-256 (32 hex) de (transaction_hash, log_index), sans repli."""
     if _hash_manquant(transaction_hash):
         raise ValueError("id_trade : transaction_hash vide")
+    if not isinstance(transaction_hash, str):
+        raise ValueError(f"id_trade : transaction_hash doit être du texte, reçu {transaction_hash!r}")
     if _index_manquant(log_index):
         raise ValueError("id_trade : log_index vide")
     texte = f"{transaction_hash}|{_entier(log_index)}"
@@ -247,15 +266,25 @@ def id_trades_pandas(df) -> list[str]:
     return [id_trade(h, i) for h, i in zip(df["transaction_hash"], df["log_index"])]
 
 
+TYPES_ENTIERS_SQL = (
+    r"^(U?(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT)|FLOAT|DOUBLE|DECIMAL\(.*\))$"
+)
+
+
 def id_trade_sql(transaction_hash="transaction_hash", log_index="log_index") -> str:
-    """Fragment SQL DuckDB de même valeur que `id_trade` ; la requête échoue si une valeur est vide."""
-    idx = f"CAST({log_index} AS DOUBLE)"
+    """Fragment SQL DuckDB de même valeur que `id_trade` ; la requête échoue si une valeur est refusée."""
+    h, li = transaction_hash, log_index
+    idx = f"CAST({li} AS DOUBLE)"
     return (
-        f"CASE WHEN {transaction_hash} IS NULL OR {transaction_hash} = '' "
-        f"THEN error('id_trade : transaction_hash vide') "
-        f"WHEN {log_index} IS NULL OR isnan({idx}) THEN error('id_trade : log_index vide') "
+        f"CASE WHEN typeof({h}) <> 'VARCHAR' "
+        f"THEN error('id_trade : transaction_hash doit être du texte (VARCHAR)') "
+        f"WHEN {h} IS NULL OR {h} = '' THEN error('id_trade : transaction_hash vide') "
+        f"WHEN NOT regexp_full_match(typeof({li}), '{TYPES_ENTIERS_SQL}') "
+        f"THEN error('id_trade : log_index doit être un entier (type numérique, ni texte ni booléen)') "
+        f"WHEN {li} IS NULL OR isnan({idx}) THEN error('id_trade : log_index vide') "
         f"WHEN {idx} <> floor({idx}) THEN error('id_trade : log_index doit être un entier') "
-        f"ELSE left(sha256(concat({transaction_hash}, '|', CAST({log_index} AS BIGINT)::VARCHAR)), 32) END"
+        f"WHEN TRY_CAST({li} AS BIGINT) IS NULL THEN error('id_trade : log_index hors plage int64') "
+        f"ELSE left(sha256(concat({h}, '|', CAST({li} AS BIGINT)::VARCHAR)), 32) END"
     )
 
 

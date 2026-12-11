@@ -69,3 +69,24 @@ Dans `src/polyinsider/contrats.py` : `id_trade(transaction_hash, log_index)`, `i
 - Tests (`tests/test_donnees_contrats.py`) : Python = DuckDB (colonnes par défaut et personnalisées), sensibilité au hash et au `log_index`, wallet et cote sans effet, erreurs Python / pandas / SQL.
 
 **Tests** : `uv run pytest` -> 173 passed, 4 xfailed, 2 failed. Les 2 échecs sont dans `tests/relecteur/test_contrats_relecture.py` (non modifié), à cause de l'ancienne signature : `test_id_trade_deterministe_et_independant_des_types_numeriques` et `test_id_trade_familles_h_et_c_distinctes` (TypeError). Les xfail strict `test_id_trade_hash_distingue_les_marches` et `test_id_trade_insensible_a_la_casse_hex` restent « xfail » mais seulement parce qu'ils appellent l'ancienne signature (TypeError) : le relecteur doit les réécrire. Casse hexadécimale non normalisée (non demandé). `marches` non reproduit : le changement de `src/` change l'identifiant, la production sera refaite après la relecture.
+
+## id_trade : corrections après la relecture (hash, log_index)
+
+Faites dans `src/polyinsider/contrats.py` et `tests/test_donnees_contrats.py` (le module importe maintenant `numpy` et `pandas`, déjà dépendances du projet) :
+1. `np.bool_`, `np.False_`, bool Python et dtype pandas `boolean` refusés comme `log_index` (aucun booléen ne donne plus l'identifiant du `log_index` 1).
+2. `id_trade_sql` refuse comme Python : `log_index` de type texte ou booléen (contrôle `typeof` par liste blanche : entiers, FLOAT, DOUBLE, DECIMAL), non entier, hors plage int64 (`TRY_CAST(... AS BIGINT)`), vide ; plus de cast DOUBLE implicite pour la valeur (le DOUBLE ne sert qu'aux tests NaN et non entier ; la valeur hachée est le `BIGINT`). Valeurs valides identiques à Python : 0, négatif, 3.0, DECIMAL, jusqu'à 2^63-1.
+3. Le hash doit être du texte non vide : `5`, `bytes`, flottants, `np.float32("nan")` refusés par `ValueError` claire en Python et pandas ; en SQL, une colonne non VARCHAR échoue avec « transaction_hash doit être du texte (VARCHAR) ».
+4. `pd.NA` (hash ou `log_index`) donne la `ValueError` « vide » ; une colonne `Int64` avec `<NA>` donne « log_index vide sur N lignes » ; `log_index` hors int64 refusé aussi en Python.
+5. Casse hexadécimale non normalisée (non décidé par l'utilisateur) : le xfail du relecteur reste xfail.
+6. Tests : valeurs absolues en dur (4 couples calculés indépendamment avec hashlib, vérifiés en Python, SQL et pandas ; un changement de séparateur ou de troncature les casse), `3.0`, types numpy, `Int64`, 2^63-1 en SQL, et les refus ci-dessus.
+
+**Tests** : `uv run pytest` -> 235 passed, 3 xfailed, 12 failed. Les 12 échecs sont tous des `xfail(strict)` du relecteur qui passent maintenant (XPASS), dans `tests/relecteur/test_contrats_relecture.py`, à retirer par le relecteur (fichier non modifié) :
+- `test_id_trade_refuse_le_booleen_numpy`
+- `test_id_trade_pandas_refuse_une_colonne_booleenne_nullable`
+- `test_id_trade_sql_refuse_booleen_et_texte_comme_python` (3 cas : `true`, `'3'`, `'3.0'`)
+- `test_id_trade_refuse_un_hash_non_texte` (4 cas)
+- `test_id_trade_hash_pd_na_donne_une_valueerror`
+- `test_id_trades_pandas_na_compte_comme_vide`
+- `test_id_trade_python_refuse_hors_bigint_comme_sql`
+
+`marches` n'a pas été reproduit (l'identifiant change avec `src/`).

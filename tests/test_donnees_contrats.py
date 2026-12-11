@@ -478,8 +478,8 @@ def test_id_trade_erreurs_claires_pandas():
 
 
 @pytest.mark.parametrize("valeurs, texte", [
-    ("(NULL, 1)", "transaction_hash vide"), ("('', 1)", "transaction_hash vide"),
-    ("('0xh', NULL)", "log_index vide"), ("('0xh', 'NaN'::DOUBLE)", "log_index vide"),
+    ("(NULL::VARCHAR, 1)", "transaction_hash vide"), ("('', 1)", "transaction_hash vide"),
+    ("('0xh', NULL::BIGINT)", "log_index vide"), ("('0xh', 'NaN'::DOUBLE)", "log_index vide"),
     ("('0xh', 1.5::DOUBLE)", "entier"),
 ])
 def test_id_trade_erreurs_claires_sql(valeurs, texte):
@@ -487,6 +487,98 @@ def test_id_trade_erreurs_claires_sql(valeurs, texte):
                f"(SELECT * FROM (VALUES {valeurs}) t(h, li))")
     with pytest.raises(duckdb.Error, match=texte):
         duckdb.sql(requete).fetchall()
+
+
+# --- id_trade : corrections après relecture ----------------------------------------------
+
+import numpy as np  # noqa: E402
+
+VALEURS_REFERENCE = [  # calculées indépendamment par hashlib.sha256(f"{hash}|{index}")[:32]
+    ("0xabc", 3, "690f5f9f674eaafbc71198a5094584e9"),
+    ("0xabc", 0, "2e3e8dd0f9bc9a58bbc0b83df96464b7"),
+    ("0xdef", -1, "c5bb28a0158e077031e86c73dbe354ab"),
+    ("0xabc", 2**63 - 1, "ab52710163bf68d8bd434dade4085310"),
+]
+
+
+def sql_id(valeur_sql, hash_sql="'0xabc'"):
+    """Exécute le fragment SQL sur une ligne (hash, log_index) donnée en SQL."""
+    sql = ct.id_trade_sql("h", "li")
+    return duckdb.sql(f"SELECT {sql} FROM (SELECT {hash_sql} AS h, {valeur_sql} AS li)").fetchall()[0][0]
+
+
+@pytest.mark.parametrize("h, i, attendu", VALEURS_REFERENCE)
+def test_id_trade_valeurs_absolues(h, i, attendu):
+    assert ct.id_trade(h, i) == attendu
+    assert sql_id(f"{i}::BIGINT", f"'{h}'") == attendu
+    assert ct.id_trades_pandas(pd.DataFrame({"transaction_hash": [h], "log_index": [i]})) == [attendu]
+
+
+@pytest.mark.parametrize("valeur", [
+    "3", "3::DOUBLE", "3::FLOAT", "3::TINYINT", "3::UBIGINT", "3.0::DECIMAL(5,1)", "3::HUGEINT",
+])
+def test_id_trade_sql_types_numeriques_valides(valeur):
+    assert sql_id(valeur) == "690f5f9f674eaafbc71198a5094584e9"
+
+
+@pytest.mark.parametrize("valeur, texte", [
+    ("'3'", "numérique"), ("'3.0'", "numérique"), ("true", "numérique"),
+    ("1.5::DOUBLE", "entier"), ("1e20::DOUBLE", "hors plage"),
+    ("9223372036854775808::UBIGINT", "hors plage"), ("NULL::BIGINT", "vide"),
+])
+def test_id_trade_sql_refuse_comme_python(valeur, texte):
+    with pytest.raises(duckdb.Error, match=texte):
+        sql_id(valeur)
+
+
+@pytest.mark.parametrize("hash_sql", ["5", "1.5::DOUBLE", "true", "'0xab'::BLOB"])
+def test_id_trade_sql_hash_non_texte(hash_sql):
+    with pytest.raises(duckdb.Error, match="VARCHAR"):
+        sql_id("1", hash_sql)
+
+
+@pytest.mark.parametrize("index", [
+    np.True_, np.False_, True, False, "3", "3.0", b"3", 1.5, float("inf"), 2**63, -(2**63) - 1,
+    1e20, np.float32(1.5),
+])
+def test_id_trade_python_refuse_index(index):
+    with pytest.raises(ValueError, match="log_index"):
+        ct.id_trade("0xabc", index)
+
+
+@pytest.mark.parametrize("index", [3, 3.0, np.int64(3), np.int32(3), np.uint8(3), np.float64(3.0)])
+def test_id_trade_python_accepte_entiers(index):
+    assert ct.id_trade("0xabc", index) == "690f5f9f674eaafbc71198a5094584e9"
+
+
+@pytest.mark.parametrize("hash_", [5, b"ab", 1.5, np.float32("nan"), np.str_("")])
+def test_id_trade_refuse_hash_non_texte_ou_vide(hash_):
+    with pytest.raises(ValueError, match="transaction_hash"):
+        ct.id_trade(hash_, 1)
+
+
+def test_id_trade_pd_na():
+    with pytest.raises(ValueError, match="transaction_hash vide"):
+        ct.id_trade(pd.NA, 1)
+    with pytest.raises(ValueError, match="log_index vide"):
+        ct.id_trade("0xabc", pd.NA)
+
+
+def test_id_trade_pandas_booleen_na_et_int64():
+    with pytest.raises(ValueError, match="log_index"):
+        ct.id_trades_pandas(pd.DataFrame({"transaction_hash": ["a", "b"],
+                                          "log_index": pd.array([True, False], dtype="boolean")}))
+    with pytest.raises(ValueError, match="log_index"):
+        ct.id_trades_pandas(pd.DataFrame({"transaction_hash": ["a", "b"], "log_index": [True, False]}))
+    df = pd.DataFrame({"transaction_hash": ["a", "b", "c"],
+                       "log_index": pd.array([1, None, pd.NA], dtype="Int64")})
+    with pytest.raises(ValueError, match="log_index vide sur 2 lignes"):
+        ct.id_trades_pandas(df)
+    df = pd.DataFrame({"transaction_hash": pd.array(["a", pd.NA], dtype="string"), "log_index": [1, 2]})
+    with pytest.raises(ValueError, match="transaction_hash vide sur 1 lignes"):
+        ct.id_trades_pandas(df)
+    ok = pd.DataFrame({"transaction_hash": ["0xabc"], "log_index": pd.array([3], dtype="Int64")})
+    assert ct.id_trades_pandas(ok) == ["690f5f9f674eaafbc71198a5094584e9"]
 
 
 # --- corrections après relecture ----------------------------------------------------------
