@@ -30,7 +30,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Où on en est
 
-**Prochaine étape** : les contrats de données (M0.3), l'échantillon de test réservé (M0.5) et le recensement des méthodes statistiques dans les papiers (M1.1).
+**Prochaine étape** : M0.3 (contrats de données), brief validé, à lancer dans Claude Code. Ensuite l'échantillon de test réservé (M0.5) et le recensement des méthodes statistiques dans les papiers (M1.1).
 
 ### P0 — Outils
 
@@ -123,7 +123,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Journal
 
-- **11 déc. 2026** — 📝 Brief de M0.3 (contrats de données) prêt, en attente de ta validation : `missions/M0.3/brief.md`. Un fichier unique fixera le format de chaque fichier de données échangé entre agents, et un petit module retrouvera un calcul déjà fait grâce à l'empreinte de ses entrées, au lieu de le refaire.
+- **11 déc. 2026** — ✅ Tu as validé le brief de M0.3 (contrats de données), transmis au coordinateur : `missions/M0.3/brief.md`. Les agents se lisent directement leurs fichiers, sans copie ; chaque nouveau score sera une nouvelle « méthode » dans le même fichier. Un fichier unique fixera le format de chaque fichier de données échangé entre agents, et un petit module retrouvera un calcul déjà fait grâce à l'empreinte de ses entrées, au lieu de le refaire.
 
 - **11 déc. 2026** — ✅ Tu as validé M0.2 (fiches de rôle). Tu as refusé la mission M0.2b : la limite du contrôle de fin de session reste notée dans les pièges, sans test prévu.
 

@@ -6,3 +6,4 @@
 2026-12-10 — de coordinateur — [RÉSOLU] message du 2026-12-10 (fichiers à commiter pour bibliographe-signaux) — rapport-essai2.md commité puis supprimé, essai terminé
 2026-12-10 — de ingenieur-donnees — fichiers non commités de ingenieur-donnees (peut inclure des fichiers d'un autre agent) : missions/M0.2/rapport-essai.md — [OUVERT]
 2026-12-10 — de coordinateur — [RÉSOLU] message du 2026-12-10 (fichiers non commités de ingenieur-donnees) — fichier d'essai commité puis supprimé
+2026-12-11 — de chef-de-projet — brief de M0.3 (contrats de données) validé par l'utilisateur : missions/M0.3/brief.md. Ouvrir une nouvelle session Claude Code avant de lancer la mission. — [OUVERT]
