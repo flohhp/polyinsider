@@ -1,6 +1,6 @@
 # Architecture multi-agents : rôles, modèles, échanges
 > Niveau 3. Rédacteur : chef de projet (+ utilisateur). Fichier de référence pour **qui fait quoi et avec quel modèle**. Version texte du tableau blanc https://claude.ai/artifact/T5e7c6gnz5LDs3MtfX2SSn (vue d'ensemble pour l'utilisateur), mise au propre le 2026-12-08.
-> Ailleurs, seulement des renvois : statut et dépendances des missions dans `ROADMAP.md` (section 2), principes validés dans `docs/decisions.md`, zones d'écriture dans `docs/proprietaires.md`. Les fiches de rôle `.claude/agents/` seront écrites d'après ce fichier (M0.2).
+> Ailleurs, seulement des renvois : statut et dépendances des missions dans `ROADMAP.md` (section 2), principes validés dans `docs/decisions.md`, zones d'écriture dans `docs/proprietaires.md`. Fiches de rôle existantes : section « Fiches de rôle » ci-dessous.
 
 ## Vue d'ensemble
 - Trois thèmes : **1 Signaux** (repérer les trades suspects), **2 Copiabilité** (mesurer ce que rapporte leur copie), **3 Stratégie** (décider quand copier, combien, quand sortir). Un **socle commun** sert les trois.
@@ -53,6 +53,20 @@
 | 3d ML stratégies | Sonnet | Secondaire | Plus tard |
 | 3e Exécution / paper trading | Sonnet | Importante | Temps réel (P4), aucun ordre réel |
 
+## Fiches de rôle
+Une fiche `.claude/agents/<nom>.md` par rôle, écrite quand la première mission du rôle est briefée. Zone : `.claude/zones.toml` ; mémoire propre : `.claude/agent-memory/<nom>/`.
+
+| Rôle | Fiche (`name`) |
+|---|---|
+| Ingénieur données | `ingenieur-donnees` |
+| Relecteur / testeur | `relecteur` |
+| Auditeur de backtest | `auditeur-backtest` |
+| Auditeur de la mémoire | `auditeur-memoire` |
+| 1a Bibliographe signaux | `bibliographe-signaux` |
+| 1c Ingénieur signaux | `ingenieur-signaux` |
+
+Rôles sans fiche pour l'instant : archiviste, 1b, 1d, 1e, 1f, thèmes 2 et 3.
+
 ## Échanges de données entre thèmes
 Format des fichiers échangés : contrats de données (M0.3).
 - 1c → 2a : les trades suspects.
@@ -102,6 +116,6 @@ Intitulé, statut et dépendances : `ROADMAP.md`, section 2.
 | 4. Source et statut de chaque fait (hypothèse, vérifié, décidé) | source : `.claude/rules/signaux.md` ; statut : à mettre en place |
 | 5. Contrats de données entre thèmes | M0.3 |
 | 6. Brief de mission type | skill `brief-de-mission` |
-| 7. Mémoire propre à chaque rôle | M0.2 |
+| 7. Mémoire propre à chaque rôle | `.claude/agent-memory/<rôle>/` (clé `memory` des fiches) |
 | 8. Consolidation hebdomadaire | M9.1 |
 | 9. Git : qui fait quoi | `CLAUDE.md` (section Git) |

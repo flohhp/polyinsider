@@ -1,6 +1,6 @@
 # Feuille de route — Trading Polymarket
 
-*Mise à jour : 8 décembre 2026*
+*Mise à jour : 11 décembre 2026*
 
 Version lisible de `ROADMAP.md` (la version pour Claude Code, à la racine du projet). Les deux sont tenues à jour ensemble, par Claude (chat), par Claude Code et par toi.
 Astuce : dans VS Code, ouvre ce fichier puis `Ctrl+Shift+V` pour l'afficher mis en forme.
@@ -30,7 +30,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Où on en est
 
-**En cours** : M0.2, les fiches de rôle des agents (brief validé le 8 déc.). Ensuite, les contrats de données (M0.3), l'échantillon de test réservé (M0.5) et le recensement des méthodes statistiques dans les papiers (M1.1).
+**Prochaine étape** : les contrats de données (M0.3), l'échantillon de test réservé (M0.5) et le recensement des méthodes statistiques dans les papiers (M1.1).
 
 ### P0 — Outils
 
@@ -40,7 +40,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - ✅ Accès aux API vérifié (avec VPN US).
 - ✅ Feuilles de route créées (cette version + `ROADMAP.md`) et règles de mise à jour partagées.
 - ✅ Projet rangé en dossiers (`data/raw`, `data/processed`, `notebooks/`, `src/`, `tests/`, `reports/`) ; les données et les secrets sont exclus de GitHub.
-- 🔄 M0.2 : fiches de rôle de 5 agents (ingénieur données, ingénieur signaux, relecteur, auditeur de backtest, bibliographe signaux), chacun limité à sa zone, et contrôle Git en fin de session.
+- ✅ M0.2 : fiches de rôle de 5 agents (ingénieur données, ingénieur signaux, relecteur, auditeur de backtest, bibliographe signaux), chacun limité à sa zone, et contrôle Git en fin de session.
 - ✅ Premier envoi sur GitHub : dépôt privé https://github.com/flohhp/polyinsider
 - ⏳ Petit module pour interroger l'API (avec mémoire cache et gestion des limites).
 - 🔄 **Essai du multi-agents** (plusieurs agents Claude qui travaillent ensemble). On peut revenir en arrière à tout moment :
@@ -122,6 +122,12 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - Jamais de clé privée dans le code ni sur GitHub.
 
 ## Journal
+
+- **11 déc. 2026** — 📝 Brief de M0.3 (contrats de données) prêt, en attente de ta validation : `missions/M0.3/brief.md`. Un fichier unique fixera le format de chaque fichier de données échangé entre agents, et un petit module retrouvera un calcul déjà fait grâce à l'empreinte de ses entrées, au lieu de le refaire.
+
+- **11 déc. 2026** — ✅ Tu as validé M0.2 (fiches de rôle). Tu as refusé la mission M0.2b : la limite du contrôle de fin de session reste notée dans les pièges, sans test prévu.
+
+- **11 déc. 2026** — ✅ (à valider) M0.2 est terminée et fusionnée dans `main`. Cinq agents ont leur fiche, et chacun ne peut écrire que dans sa zone, définie dans un seul fichier. Les essais réels le confirment. Une limite : le contrôle de fin de session ne peut pas forcer un agent à enregistrer son travail dans Git ; il le signale seulement au coordinateur, qui vérifie après chaque agent. Je propose une petite mission M0.2b pour tester ce point plus tard. Incident : une commande de Claude Code a modifié ton Anaconda ; la cause (réglage de VS Code) est corrigée, et cette commande est désormais interdite.
 
 - **8 déc. 2026** — 🔄 M0.2 démarrée : tu as validé le brief. Claude Code va écrire 5 fiches d'agents, un fichier unique qui dit où chacun peut écrire, un contrôle qui empêche un agent de finir sans avoir enregistré son travail dans Git, puis tester tout ça en réel. Les autres agents auront leur fiche quand leur mission arrivera.
 

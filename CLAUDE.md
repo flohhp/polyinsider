@@ -5,7 +5,7 @@ L'utilisateur décide. Il ne code qu'en Python et apprend : explique brièvement
 
 ## Règles absolues
 - Depuis la France, `*.polymarket.com` est bloqué : si une requête Polymarket échoue (timeout, erreur TLS, page de blocage), demande d'abord à l'utilisateur si son VPN US est actif.
-- Lancer avec `uv run ...`, ajouter une dépendance avec `uv add ...`, jamais `pip install`.
+- Lancer avec `uv run ...`, ajouter une dépendance avec `uv add ...`, jamais `pip install` ni `uv run --active` (piège Q25).
 - Aucun trading réel et aucun `SecureClient` avant la phase P5. Ne jamais écrire ni commiter de clé privée, ni dans le code, ni dans les logs, ni dans Git ; les secrets vont dans `.env`.
 - Données nettoyées : `data/processed/`, en Parquet.
 - Relis un fichier juste avant de le modifier, ne l'écrase jamais depuis une version en mémoire : l'utilisateur, le chef de projet et d'autres agents l'écrivent aussi.
@@ -16,6 +16,8 @@ L'utilisateur décide. Il ne code qu'en Python et apprend : explique brièvement
 - Chaque mission a un brief `missions/<ID>/brief*.md` (modèle : skill `brief-de-mission`) : suis-le et arrête-toi à chaque ⏸ pour attendre l'accord de l'utilisateur.
 - Rends compte dans `missions/<ID>/rapport*.md` (skill `rapport-de-mission`). Ne modifie pas la mémoire commune (liste des fichiers : `docs/proprietaires.md`) : le chef de projet la met à jour à partir de ton rapport.
 - Une question pour un autre rôle se dépose dans `boites/` (règles et format : `boites/README.md`).
+- Avant de finir ou de rendre la main : skill `fin-de-session`. Le hook de fin de session signale les oublis dans `boites/coordinateur.md` sans pouvoir les bloquer (piège Q26).
+- Coordinateur : après chaque retour de sous-agent, `git status`, puis commiter ce qui reste dans la zone du rôle (chemins explicites) ou le signaler, et traiter sa boîte.
 - Qui vérifie quel résultat : `docs/decisions.md` (règle « vérification »).
 
 ## Git

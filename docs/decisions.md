@@ -2,6 +2,11 @@
 > Niveau 3. Uniquement des décisions validées par l'utilisateur, datées, les plus récentes en haut. Le détail des discussions est sur le tableau blanc (https://claude.ai/artifact/T5e7c6gnz5LDs3MtfX2SSn) et dans `journal/`.
 > Quand une décision touche une tâche de `ROADMAP.md`, la tâche **renvoie** vers la décision au lieu de la recopier.
 
+## 2026-12-10
+- **M0.2** : fiches de rôle seulement pour les rôles des prochaines missions (liste : `docs/architecture.md`) ; zones dans un fichier unique lu par le hook ; tests du relecteur séparés de ceux des ingénieurs.
+- **Rôle qui écrit sans Bash** : il ne commite pas, le coordinateur le fait pour lui (`commit = false`, vérifié par `scripts/verif_memoire.py`).
+- **Fin de session** : le hook sert de signalement, son blocage n'étant pas fiable (piège Q26) ; pas de hook `SessionEnd` pour le coordinateur.
+
 ## 2026-12-06
 - **M0.1b, corrections des audits** : détail dans `journal/2026-12.md`. Un second audit Opus a été fait après les premières corrections.
 
