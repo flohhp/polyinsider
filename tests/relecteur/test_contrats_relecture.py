@@ -275,30 +275,138 @@ def test_ecrire_propre_possible_apres_ecriture_sale_au_meme_commit(dep):
     assert propre != sale and ct.trouver("t", {"k": 1}, [], racine=dep) == propre
 
 
-# ---------- 6. id_trade ----------
+# ---------- 6. id_trade = (transaction_hash, log_index), sans repli ----------
+# (réécrit pour la décision du 2026-12-11 ; les anciens tests à six champs n'ont plus de sens
+# et sont supprimés : familles h/c, sensibilité au marché, voir relecture.md « Relecture id_trade »)
 
-def test_id_trade_deterministe_et_independant_des_types_numeriques():
-    a = ct.id_trade("w", "token1", None, "c", "BUY", 100, 2.5)
-    assert a == ct.id_trade("w", "token1", None, "c", "BUY", 100.0, 2.5)
-    assert a == ct.id_trade("w", "token1", "", "c", "BUY", 100, 2.5)  # hash vide = absent
-    assert a != ct.id_trade("w", "token1", None, "c", "SELL", 100, 2.5)
-    assert ct.id_trade("w", "token1", "0xh") != a
-
-
-def test_id_trade_familles_h_et_c_distinctes():
-    assert ct.id_trade("w", "t1", "0xh") != ct.id_trade("w", "t1", None, "0xh", "BUY", 1, 1.0)
+def _sql_id(valeurs):
+    requete = (f"SELECT {ct.id_trade_sql('h', 'li')} FROM "
+               f"(SELECT * FROM (VALUES {valeurs}) t(h, li))")
+    return duckdb.sql(requete).fetchall()[0][0]
 
 
-@pytest.mark.xfail(strict=True, reason="même hash de tx, même wallet, même cote, marchés différents : même id_trade")
-def test_id_trade_hash_distingue_les_marches():
-    a = ct.id_trade("w", "token1", "0xh", condition_id="c1", direction="BUY")
-    b = ct.id_trade("w", "token1", "0xh", condition_id="c2", direction="BUY")
-    assert a != b
+def test_id_trade_valeur_de_reference_et_types_numeriques():
+    import hashlib
+    import numpy as np
+    attendu = hashlib.sha256(b"0xabc|3").hexdigest()[:32]  # formule écrite à la main, pas via ct
+    for index in (3, 3.0, np.int64(3), np.float64(3.0), np.int32(3), np.uint8(3)):
+        assert ct.id_trade("0xabc", index) == attendu, repr(index)
+    assert ct.id_trade("0xabc", pd.array([3], dtype="Int64")[0]) == attendu
+    assert ct.id_trade("0xabc", 0) == hashlib.sha256(b"0xabc|0").hexdigest()[:32]
+    assert ct.id_trade("0xabc", -0.0) == ct.id_trade("0xabc", 0)
+    assert ct.id_trade("0xabc", 2**62) == hashlib.sha256(f"0xabc|{2**62}".encode()).hexdigest()[:32]
+
+
+def test_id_trade_pas_de_collision_par_concatenation():
+    # le log_index est un entier en dernier : « a|1 »+2 et « a »+« 1|2 » ne se rencontrent pas
+    ids = {ct.id_trade("a|1", 2), ct.id_trade("a", 12), ct.id_trade("a1", 2), ct.id_trade("a", 1),
+           ct.id_trade("a|", 12), ct.id_trade("a|1", 12), ct.id_trade("a|11", 2)}
+    assert len(ids) == 7
+    assert ct.id_trade("0xh", 1) != ct.id_trade("0xh", -1)
+
+
+def test_id_trade_sql_egal_python_sur_types_varies():
+    import numpy as np
+    cas = [("0xAB", 0), ("0xab", 0), ("0xh|x", 7), ("", None)][:3]
+    for h, i in cas:
+        assert _sql_id(f"('{h}', {i}::BIGINT)") == ct.id_trade(h, i)
+    # colonnes DOUBLE, entier signé, décimal, grand entier proche de 2**53
+    for literal, valeur in [("3.0::DOUBLE", 3), ("3::TINYINT", 3), ("3.0::DECIMAL(5,1)", 3),
+                            ("-5::BIGINT", -5), ("9007199254740993::BIGINT", 9007199254740993),
+                            ("9223372036854775807::BIGINT", 2**63 - 1)]:
+        assert _sql_id(f"('0xh', {literal})") == ct.id_trade("0xh", valeur), literal
+    # DataFrame pandas : Int64 nullable, float64, numpy
+    for col in (pd.array([3, 4], dtype="Int64"), pd.Series([3.0, 4.0]), pd.Series([3, 4], dtype="int32")):
+        df = pd.DataFrame({"transaction_hash": ["0xh", "0xH"], "log_index": col})
+        sql = duckdb.sql(f"SELECT {ct.id_trade_sql()} AS i FROM df").df()["i"].tolist()
+        assert sql == ct.id_trades_pandas(df) == [ct.id_trade("0xh", 3), ct.id_trade("0xH", 4)]
+    assert ct.id_trade("0xH", 3) != ct.id_trade("0xh", 3)  # pas de normalisation de casse (voir xfail)
+
+
+@pytest.mark.parametrize("hash_, index", [
+    ("0xh", float("inf")), ("0xh", float("-inf")), ("0xh", pd.NaT), ("0xh", [1]), ("0xh", {}),
+    ("0xh", 2.0000001), ("0xh", "3.0"), ("0xh", ""),
+])
+def test_id_trade_refuse_les_log_index_invalides(hash_, index):
+    with pytest.raises(ValueError):
+        ct.id_trade(hash_, index)
+
+
+def test_id_trade_refuse_les_hash_vides_pandas_et_numpy():
+    import numpy as np
+    for h in (None, "", float("nan"), np.nan):
+        with pytest.raises(ValueError, match="transaction_hash vide"):
+            ct.id_trade(h, 1)
+    df = pd.DataFrame({"transaction_hash": pd.Series(["a", None], dtype=object), "log_index": [1, 2]})
+    with pytest.raises(ValueError, match="transaction_hash vide sur 1"):
+        ct.id_trades_pandas(df)
+
+
+def test_id_trade_sql_refuse_les_valeurs_invalides():
+    for valeurs in ["('0xh', 'abc')", "('0xh', 1e20::DOUBLE)", "('0xh', 'Infinity'::DOUBLE)",
+                    "('0xh', 2.5::DECIMAL(5,1))", "(NULL, 1)", "('', 1)", "('0xh', NULL)"]:
+        with pytest.raises(duckdb.Error):
+            _sql_id(valeurs)
+
+
+def test_id_trade_sql_erreur_meme_si_une_seule_ligne_est_mauvaise():
+    df = pd.DataFrame({"transaction_hash": ["0xa", "0xb", "0xc"], "log_index": [1, None, 3]})
+    with pytest.raises(duckdb.Error, match="log_index vide"):
+        duckdb.sql(f"SELECT {ct.id_trade_sql()} FROM df").fetchall()
+
+
+# --- défauts constatés (relecture.md, « Relecture id_trade ») ---
+
+@pytest.mark.xfail(strict=True, reason="np.bool_ passe (isinstance bool est faux) : True devient log_index 1, collision avec 1")
+def test_id_trade_refuse_le_booleen_numpy():
+    import numpy as np
+    with pytest.raises(ValueError):
+        ct.id_trade("0xh", np.True_)
+
+
+@pytest.mark.xfail(strict=True, reason="dtype pandas 'boolean' : np.bool_ accepté, comme log_index 1")
+def test_id_trade_pandas_refuse_une_colonne_booleenne_nullable():
+    df = pd.DataFrame({"transaction_hash": ["a"], "log_index": pd.array([True], dtype="boolean")})
+    with pytest.raises(ValueError):
+        ct.id_trades_pandas(df)
+
+
+@pytest.mark.xfail(strict=True, reason="SQL accepte un log_index booléen ou texte (cast DOUBLE implicite) que Python refuse")
+@pytest.mark.parametrize("literal", ["true", "'3'", "'3.0'"])
+def test_id_trade_sql_refuse_booleen_et_texte_comme_python(literal):
+    with pytest.raises(duckdb.Error):
+        _sql_id(f"('0xh', {literal})")
+
+
+@pytest.mark.xfail(strict=True, reason="un hash qui n'est pas du texte (entier, octets, NaN float32) est accepté et haché via str()")
+@pytest.mark.parametrize("hash_", [5, b"ab", 1.5, __import__("numpy").float32("nan")])
+def test_id_trade_refuse_un_hash_non_texte(hash_):
+    with pytest.raises(ValueError):
+        ct.id_trade(hash_, 1)
+
+
+@pytest.mark.xfail(strict=True, reason="pd.NA comme hash : TypeError « boolean value of NA is ambiguous » au lieu de ValueError claire")
+def test_id_trade_hash_pd_na_donne_une_valueerror():
+    with pytest.raises(ValueError, match="transaction_hash vide"):
+        ct.id_trade(pd.NA, 1)
+
+
+@pytest.mark.xfail(strict=True, reason="colonne pandas avec <NA> : message « doit être un entier » au lieu de « vide sur N lignes »")
+def test_id_trades_pandas_na_compte_comme_vide():
+    df = pd.DataFrame({"transaction_hash": ["a", "b"], "log_index": pd.array([1, pd.NA], dtype="Int64")})
+    with pytest.raises(ValueError, match="log_index vide sur 1"):
+        ct.id_trades_pandas(df)
+
+
+@pytest.mark.xfail(strict=True, reason="Python accepte un log_index > 2**63 (id calculé) ; SQL échoue : même donnée, deux résultats")
+def test_id_trade_python_refuse_hors_bigint_comme_sql():
+    with pytest.raises(ValueError):
+        ct.id_trade("0xh", 2**70)
 
 
 @pytest.mark.xfail(strict=True, reason="pas de normalisation de casse : 0xAB et 0xab donnent deux identifiants (Q7)")
 def test_id_trade_insensible_a_la_casse_hex():
-    assert ct.id_trade("0xAB", "token1", "0xCD") == ct.id_trade("0xab", "token1", "0xcd")
+    assert ct.id_trade("0xAB", 1) == ct.id_trade("0xab", 1)
 
 
 # ---------- code_propre dans l'identifiant (après corrections) ----------
