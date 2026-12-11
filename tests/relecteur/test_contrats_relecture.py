@@ -73,23 +73,23 @@ def man(p):
 def test_identifiant_ordre_cles_imbriquees_et_chemins_windows():
     e = [{"chemin": "data\\raw\\é.parquet", "empreinte": "h", "type": "brut"},
          {"chemin": "a", "empreinte": "g", "type": "contrat"}]
-    i1 = ct.identifiant("t", 1, {"z": {"b": 1, "a": [1, 2]}, "y": "é"}, e, "c")
-    i2 = ct.identifiant("t", 1, {"y": "é", "z": {"a": [1, 2], "b": 1}}, list(reversed(e)), "c")
+    i1 = ct.identifiant("t", 1, {"z": {"b": 1, "a": [1, 2]}, "y": "é"}, e, "c", True)
+    i2 = ct.identifiant("t", 1, {"y": "é", "z": {"a": [1, 2], "b": 1}}, list(reversed(e)), "c", True)
     assert i1 == i2 and len(i1) == 64
 
 
 def test_identifiant_distingue_bool_int_str_et_none():
-    ids = {ct.identifiant("t", 1, {"p": v}, [], "c") for v in (True, 1, "1", None, "true", 0, False)}
+    ids = {ct.identifiant("t", 1, {"p": v}, [], "c", True) for v in (True, 1, "1", None, "true", 0, False)}
     assert len(ids) == 7
 
 
 def test_identifiant_sensible_a_empreinte_type_et_commit():
     base = [{"chemin": "a", "empreinte": "h", "type": "brut"}]
-    r = ct.identifiant("t", 1, {}, base, "c")
-    assert r != ct.identifiant("t", 1, {}, [{**base[0], "type": "contrat"}], "c")
-    assert r != ct.identifiant("t", 1, {}, [{**base[0], "empreinte": "h2"}], "c")
-    assert r != ct.identifiant("t", 1, {}, [], "c")
-    assert r != ct.identifiant("t", 1, {}, base + base, "c")
+    r = ct.identifiant("t", 1, {}, base, "c", True)
+    assert r != ct.identifiant("t", 1, {}, [{**base[0], "type": "contrat"}], "c", True)
+    assert r != ct.identifiant("t", 1, {}, [{**base[0], "empreinte": "h2"}], "c", True)
+    assert r != ct.identifiant("t", 1, {}, [], "c", True)
+    assert r != ct.identifiant("t", 1, {}, base + base, "c", True)
 
 
 # ---------- 2. cache d'empreinte ----------
@@ -197,12 +197,10 @@ def test_complet_ne_passe_pas_sur_fichier_sans_manifeste(dep):
     assert ct.verifier(p, complet=True, racine=dep)
 
 
-@pytest.mark.xfail(strict=True, reason="+inf accepté dans une colonne float64 sans max (usd_amount, score, profit)")
 def test_complet_refuse_infini(dep):
     assert any("inf" in x.lower() for x in pb(dep, df(x=[float("inf"), 1.0])))
 
 
-@pytest.mark.xfail(strict=True, reason="manifeste dont 'contrat' est une liste : TypeError au lieu d'une liste de problèmes")
 def test_verifier_manifeste_contrat_non_texte(dep):
     p = ecr(dep)
     m = json.loads(man(p).read_text("utf-8"))
@@ -257,21 +255,18 @@ def test_trouver_entree_brute_modifiee_donne_autre_identifiant(dep):
     assert ct.trouver("t", {"k": 1}, ent, racine=dep) is None
 
 
-@pytest.mark.xfail(strict=True, reason="trouver ne contrôle pas le Parquet : fichier corrompu/tronqué réutilisé")
 def test_trouver_refuse_parquet_corrompu(dep):
     p = ecr(dep)
     p.write_bytes(b"PAR1 pas un parquet")
     assert ct.trouver("t", {"k": 1}, [], racine=dep) is None
 
 
-@pytest.mark.xfail(strict=True, reason="trouver ne compare pas manifeste et Parquet (colonnes/lignes)")
 def test_trouver_refuse_parquet_remplace_par_autre_schema(dep):
     p = ecr(dep)
     duckdb.sql("SELECT 'a' AS seul").write_parquet(str(p))
     assert ct.trouver("t", {"k": 1}, [], racine=dep) is None
 
 
-@pytest.mark.xfail(strict=True, reason="écrit avec code sale puis code redevenu propre : ecrire refuse, la place est bloquée")
 def test_ecrire_propre_possible_apres_ecriture_sale_au_meme_commit(dep):
     (dep / "src" / "m.py").write_text("A=2\n", encoding="utf-8")
     sale = ecr(dep)
@@ -304,3 +299,36 @@ def test_id_trade_hash_distingue_les_marches():
 @pytest.mark.xfail(strict=True, reason="pas de normalisation de casse : 0xAB et 0xab donnent deux identifiants (Q7)")
 def test_id_trade_insensible_a_la_casse_hex():
     assert ct.id_trade("0xAB", "token1", "0xCD") == ct.id_trade("0xab", "token1", "0xcd")
+
+
+# ---------- code_propre dans l'identifiant (après corrections) ----------
+
+def test_identifiant_depend_de_code_propre():
+    assert ct.identifiant("t", 1, {}, [], "c", True) != ct.identifiant("t", 1, {}, [], "c", False)
+
+
+def test_fichier_sale_et_fichier_propre_ont_deux_noms_et_seul_le_propre_est_retrouve(dep):
+    (dep / "src" / "m.py").write_text("A=2\n", encoding="utf-8")
+    sale = ecr(dep)
+    (dep / "src" / "m.py").write_text("A=1\n", encoding="utf-8")
+    assert ct.trouver("t", {"k": 1}, [], racine=dep) is None
+    propre = ecr(dep)
+    assert propre.name != sale.name and sale.is_file()
+    assert ct.trouver("t", {"k": 1}, [], racine=dep) == propre
+    assert json.loads(man(propre).read_text("utf-8"))["code_propre"] is True
+    assert json.loads(man(sale).read_text("utf-8"))["code_propre"] is False
+
+
+def test_manifeste_falsifie_code_propre_true_sur_fichier_sale_non_retrouve(dep):
+    (dep / "src" / "m.py").write_text("A=2\n", encoding="utf-8")
+    sale = ecr(dep)
+    m = json.loads(man(sale).read_text("utf-8"))
+    m["code_propre"] = True  # falsification : le nom de fichier porte l'identifiant « sale »
+    man(sale).write_text(json.dumps(m), encoding="utf-8")
+    (dep / "src" / "m.py").write_text("A=1\n", encoding="utf-8")
+    assert ct.trouver("t", {"k": 1}, [], racine=dep) is None
+
+
+def test_trouver_contrat_inconnu_leve_une_erreur(dep):
+    with pytest.raises(ValueError, match="inconnu"):
+        ct.trouver("nimporte", {}, [], racine=dep)

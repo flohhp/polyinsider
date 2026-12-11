@@ -42,3 +42,14 @@ Aucun défaut de syntaxe. Voir le point 7 (convention Q7 non vérifiable). `prod
 
 ## Avis global
 Bloquant restant : **non**. Les points 1 à 3 sont à corriger avant le premier usage réel en production (1 et 2 par `ingenieur-donnees` ; 3 demande une vérification des données et une décision du chef de projet avant M1.2). Le contrat `marches` de l'étape 5 (clé `condition_id`, pas d'`id_trade`) n'est pas concerné par le point 3.
+
+## Confirmation (diff 295afa0..0db5a46)
+
+- **Point 1 (trouver et Parquet abîmé) : confirmé.** `trouver` appelle maintenant `verifier(parquet)` avant de lire le manifeste (`contrats.py` après la ligne 318). Tests `test_trouver_refuse_parquet_corrompu` et `..._autre_schema` passent, sans xfail.
+- **Point 2 (fichier sale qui bloque la place) : confirmé.** `code_propre` entre dans l'identifiant (argument obligatoire) : un fichier sale et un fichier propre au même commit ont deux noms. Tests : `test_fichier_sale_et_fichier_propre_ont_deux_noms_et_seul_le_propre_est_retrouve`, et `test_manifeste_falsifie_code_propre_true_sur_fichier_sale_non_retrouve` (un manifeste falsifié ne suffit pas : le nom porte l'identifiant « sale »). Cohérence : `trouver` passe `True` en dur, ce qui est correct car il renvoie `None` avant si le code n'est pas propre ; `ecrire` passe la propreté réelle. Aucun défaut introduit. Cet écart avec la règle de `docs/contrats.toml` (ligne 7, liste des composantes de l'identifiant) est à faire acter par le chef de projet, qui devra y ajouter « code propre ».
+- **Point 4 (inf) : confirmé.** `isinf` contrôlé, et exclu des comptes min/max (pas de double compte).
+- **Point 5 (manifeste mal formé) : confirmé.** `contrat` non texte et `identifiant` non texte renvoient une liste de problèmes.
+- **Contrat inconnu dans `trouver` : confirmé** (`ValueError`), test ajouté.
+- **Nouveau paramètre** : trois tests d'identifiant adaptés (`True` passé), plus `test_identifiant_depend_de_code_propre`. Aucun test affaibli.
+- **Remarque résiduelle** : deux écritures sales successives au même commit avec un code sale différent donnent le même identifiant (même commit, même drapeau) : la seconde lève `FileExistsError`. Acceptable (fichiers sales non citables) ; l'utilisateur peut les supprimer. Restent les points 3 (id_trade), 6 à 14 (remarques), inchangés : 3 xfail dans mes tests (id_trade ×2, chemin relatif `..`).
+- **Bloquant restant : non.**
