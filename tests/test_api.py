@@ -429,3 +429,68 @@ def test_client_utilise_le_limiteur(tmp_path, h, monkeypatch):
     for i in range(3):
         c.get("/v2/biggest-winners", {"i": i})
     assert sum(h.attentes) >= 10.0 - 1e-9
+
+
+# --- corrections de relecture ------------------------------------------------------------------
+
+
+def test_cache_gzip_corps_altere_refait_la_requete(tmp_path, h):
+    f = Faux([ok([1]), ok([1])])
+    c = client(tmp_path, h, f)
+    c.get("/v2/trades")
+    chemin = fichiers(tmp_path)[0]
+    brut = bytearray(chemin.read_bytes())
+    for i in range(12, len(brut) - 8):
+        brut[i] ^= 0xFF
+    chemin.write_bytes(bytes(brut))
+    with pytest.warns(UserWarning, match="cache illisible"):
+        assert c.get("/v2/trades")["elements"] == [1]
+    assert len(f.requetes) == 2
+
+
+def test_has_more_vrai_sans_curseur_erreur_et_rien_en_cache(tmp_path, h):
+    rep = httpx.Response(
+        200, json={"data": [1], "pagination": {"limit": 1, "offset": 0, "has_more": True, "next_cursor": None}}
+    )
+    with pytest.raises(ErreurAPI, match="has_more"):
+        client(tmp_path, h, Faux([rep])).get("/v2/trades")
+    assert fichiers(tmp_path) == []
+
+
+def test_data_null_donne_liste_vide(tmp_path, h):
+    r = client(tmp_path, h, Faux([httpx.Response(200, json={"data": None})])).get("/v2/trades")
+    assert r["elements"] == []
+
+
+def test_coupure_transitoire_reessayee_puis_succes(tmp_path, h):
+    f = Faux([httpx.ReadError("coupé"), httpx.RemoteProtocolError("coupé"), ok([1])])
+    assert client(tmp_path, h, f).get("/v2/trades")["elements"] == [1]
+
+
+def test_coupure_persistante_erreur_api_pas_acces_bloque(tmp_path, h):
+    f = Faux(fonction=lambda r, n: (_ for _ in ()).throw(httpx.ReadError("coupé")))
+    with pytest.raises(ErreurAPI) as e:
+        client(tmp_path, h, f).get("/v2/trades")
+    assert not isinstance(e.value, AccesBloque)
+    assert len(f.requetes) == 4
+
+
+@pytest.mark.parametrize("valeur", ["nan", "inf", "-inf"])
+def test_retry_after_non_fini_attente_exponentielle(tmp_path, h, valeur):
+    f = Faux([httpx.Response(429, headers={"retry-after": valeur}), ok([1])])
+    assert client(tmp_path, h, f).get("/v2/trades")["elements"] == [1]
+    assert h.attentes[-1] == 1.0
+
+
+def test_fichier_temporaire_unique_par_processus(tmp_path, h, monkeypatch):
+    vus = []
+    reel = api.os.replace
+    monkeypatch.setattr(api.os, "replace", lambda a, b: (vus.append(str(a)), reel(a, b))[1])
+    client(tmp_path, h, Faux([ok([1])])).get("/v2/trades")
+    assert f".{api.os.getpid()}.tmp" in vus[0]
+
+
+@pytest.mark.parametrize("n", [0, -1])
+def test_max_pages_invalide(tmp_path, h, n):
+    with pytest.raises(ValueError):
+        client(tmp_path, h, Faux([])).get("/v2/trades", max_pages=n)

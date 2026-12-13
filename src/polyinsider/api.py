@@ -14,9 +14,11 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import math
 import os
 import time
 import warnings
+import zlib
 from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
@@ -163,6 +165,8 @@ def _retry_after(reponse: httpx.Response):
         valeur = float(brut)
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(valeur):
+        return None
     return min(max(valeur, 0.0), ATTENTE_MAX_S)
 
 
@@ -217,7 +221,7 @@ class ClientAPI:
             ):
                 raise ValueError("structure inattendue")
             datetime.fromisoformat(contenu["recu_le"])
-        except (OSError, EOFError, ValueError) as e:
+        except (OSError, EOFError, ValueError, zlib.error) as e:
             warnings.warn(f"cache illisible ({chemin.name}) : {e} ; la requête est refaite", stacklevel=3)
             return None
         return contenu
@@ -225,7 +229,7 @@ class ClientAPI:
     def _ecrire_cache(self, chemin: Path, contenu: dict) -> None:
         """Écriture atomique : fichier temporaire puis renommage."""
         chemin.parent.mkdir(parents=True, exist_ok=True)
-        tmp = chemin.with_name(chemin.name + ".tmp")
+        tmp = chemin.with_name(f"{chemin.name}.{os.getpid()}.tmp")
         try:
             with gzip.open(tmp, "wt", encoding="utf-8") as f:
                 json.dump(contenu, f, ensure_ascii=False, allow_nan=False)
@@ -273,8 +277,18 @@ class ClientAPI:
                 self.stats["nouvelles_tentatives"] += 1
                 self._dormir(_attente_exponentielle(n_5xx - 1))
                 continue
-            except httpx.TransportError as e:  # connexion refusée, TLS, coupure
-                raise AccesBloque(MSG_BLOQUE, url=url, extrait=f"{type(e).__name__}: {e}"[:200]) from e
+            except httpx.TransportError as e:
+                detail = f"{type(e).__name__}: {e}"[:200]
+                if isinstance(e, (httpx.ConnectError, httpx.ProxyError)) or "ssl" in detail.lower():
+                    # connexion refusée ou erreur TLS : blocage probable, inutile de réessayer
+                    raise AccesBloque(MSG_BLOQUE, url=url, extrait=detail) from e
+                # coupure en cours de route (ReadError, RemoteProtocolError...) : on réessaie
+                if n_5xx >= MAX_5XX:
+                    raise ErreurAPI("coupure de connexion persistante", url=url, extrait=detail) from e
+                n_5xx += 1
+                self.stats["nouvelles_tentatives"] += 1
+                self._dormir(_attente_exponentielle(n_5xx - 1))
+                continue
 
             trace = rep.headers.get("x-trace-id")
             if _est_html(rep):
@@ -315,6 +329,8 @@ class ClientAPI:
             corps = self._page(route, courants)
             pages += 1
             data = corps["data"]
+            if data is None:
+                data = []
             if isinstance(data, list):
                 elements = (elements or []) + data
             else:
@@ -323,7 +339,11 @@ class ClientAPI:
             if not isinstance(pagination, dict):
                 break
             suivant = pagination.get("next_cursor")
-            if suivant is None or pagination.get("has_more") is False:
+            if pagination.get("has_more") is False:
+                break
+            if suivant is None:
+                if pagination.get("has_more") is True:
+                    raise ErreurAPI("has_more vrai sans next_cursor (réponse tronquée)", url=f"{self.base}{route}")
                 break
             if max_pages is not None and pages >= max_pages:
                 break
@@ -337,6 +357,8 @@ class ClientAPI:
 
     def get(self, route, params=None, rafraichir=False, duree_max_s=None, max_pages=None) -> dict:
         """Réponse d'une route : {"requete", "recu_le", "pages", "elements"}, depuis le cache si possible."""
+        if max_pages is not None and max_pages < 1:
+            raise ValueError("max_pages doit être >= 1 (ou None)")
         texte = _params_texte(params)
         vivante = "/" + route.strip("/") in ROUTES_VIVANTES
         chemin = None if vivante else self.chemin_cache(route, texte, max_pages)
