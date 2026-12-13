@@ -23,3 +23,16 @@ Bonne : clé, cache, 429/5xx, HTML, curseur, boucle, limiteur. Manquait : corps 
 
 ## Fichiers lus
 `missions/M0.4/sous-agents/etape4.md`, `missions/M0.4/brief.md` (grep des étapes 3-4), `missions/M0.4/rapport-etape2.md`, `src/polyinsider/api.py`, `tests/test_api.py`, `.claude/zones.toml`.
+
+## Confirmation après corrections (commit 5c435d4)
+Relecture du diff `src/polyinsider/api.py`, 2026-12-13, aucun réseau.
+- Point 1 (`zlib.error`) : corrigé, attrapé dans `_lire_cache`. Test passé de xfail à pass.
+- Point 2 (`has_more` vrai sans curseur) : corrigé, `ErreurAPI` levée ; `has_more` faux reste testé avant le curseur nul. Confirmé.
+- Point 3 (`data: null`) : corrigé, liste vide. Confirmé.
+- Point 4 (coupures) : `ConnectError`, `ProxyError` ou message TLS donnent `AccesBloque` ; `ReadError` et `RemoteProtocolError` sont retentés (3 fois puis `ErreurAPI`). Le timeout de connexion reste `AccesBloque` (test existant vert). Confirmé.
+- Point 5 (`Retry-After: nan` ou infini) : corrigé par `math.isfinite`, repli exponentiel. Confirmé.
+- Point 8 (tmp à nom fixe) : le PID est dans le nom du fichier temporaire. Confirmé par lecture du diff, pas de test dédié (deux processus non simulés).
+- `max_pages < 1` : `ValueError` levée avant toute requête. Test `test_max_pages_zero_ou_negatif_refuse` remplace l'ancien test (qui supposait une page lue).
+- Points 6 (alias et ordre de la clé) et 7 (horloge du limiteur) : non corrigés, tests xfail conservés.
+- Régression : aucune trouvée. Réserve mineure : le critère TLS repose sur la présence de « ssl » dans le message d'erreur (fragile, mais l'échec reste sûr : une erreur TLS non reconnue est retentée 3 fois puis `ErreurAPI`).
+- `uv run pytest` : 330 passed, 6 xfailed (points 6 et 7, plus xfail préexistants d'autres tests).

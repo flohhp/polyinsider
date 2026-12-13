@@ -111,7 +111,6 @@ def test_cle_liste_ordre_et_flottant():
 # --- cache ------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(reason="zlib.error (corps gzip corrompu, en-tête valide) n'est pas attrapé par _lire_cache", strict=False)
 def test_cache_gzip_corps_corrompu_refait_la_requete(tmp_path):
     c, _, rq = faire(tmp_path, lambda r, n: page([n]))
     c.get("/v2/trades")
@@ -220,7 +219,6 @@ def test_retry_after_date_http_repli_exponentiel(tmp_path):
     assert h.attentes == [1.0]
 
 
-@pytest.mark.xfail(reason="Retry-After 'nan' : _retry_after renvoie nan, time.sleep(nan) = ValueError", strict=False)
 def test_retry_after_nan(tmp_path):
     reps = iter([httpx.Response(429, headers={"Retry-After": "nan"}, json={}), page([1])])
     c, h, _ = faire(tmp_path, lambda r, n: next(reps))
@@ -262,7 +260,6 @@ def test_reponse_json_liste_nue(tmp_path):
         c.get("/v2/trades")
 
 
-@pytest.mark.xfail(reason="ReadError / RemoteProtocolError transitoires : AccesBloque sans nouvelle tentative", strict=False)
 def test_coupure_transitoire_reessayee(tmp_path):
     def f(r, n):
         if n == 1:
@@ -300,10 +297,12 @@ def test_max_pages_un_borne_le_nombre_de_requetes(tmp_path):
     assert r["pages"] == 2 and len(rq) == 2
 
 
-def test_max_pages_zero_ne_boucle_pas(tmp_path):
+def test_max_pages_zero_ou_negatif_refuse(tmp_path):
     c, _, rq = faire(tmp_path, lambda r, n: page([n], f"c{n}"))
-    c.get("/v2/trades", max_pages=0)
-    assert len(rq) == 1
+    for m in (0, -1):
+        with pytest.raises(ValueError):
+            c.get("/v2/trades", max_pages=m)
+    assert len(rq) == 0
 
 
 def test_page_vide_avec_curseur_null(tmp_path):
@@ -312,14 +311,12 @@ def test_page_vide_avec_curseur_null(tmp_path):
     assert r["elements"] == [] and r["pages"] == 1
 
 
-@pytest.mark.xfail(reason="has_more vrai mais next_cursor null : troncature silencieuse mise en cache", strict=False)
 def test_has_more_vrai_sans_curseur_est_une_erreur(tmp_path):
     c, _, _ = faire(tmp_path, lambda r, n: page([1], None, has_more=True))
     with pytest.raises(ErreurAPI):
         c.get("/v2/trades")
 
 
-@pytest.mark.xfail(reason="data null sur une route paginée : elements vaut None (le contrat dit liste vide)", strict=False)
 def test_data_null_donne_liste_vide(tmp_path):
     c, _, _ = faire(tmp_path, lambda r, n: httpx.Response(200, json={"data": None, "pagination": {"has_more": False, "next_cursor": None}}))
     assert c.get("/v2/trades")["elements"] == []
