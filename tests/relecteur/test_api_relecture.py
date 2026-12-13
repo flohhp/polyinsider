@@ -1,6 +1,6 @@
 """Tests indépendants de polyinsider.api (relecture M0.4). Aucun réseau.
 
-Les tests marqués xfail documentent un défaut constaté (voir missions/M0.4/relecture.md) :
+Les tests marqués xfail documentent un défaut constaté (voir journal/missions/M0.4/relecture.md) :
 ils passeront (XPASS non strict) quand le défaut sera corrigé.
 """
 

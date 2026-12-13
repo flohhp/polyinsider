@@ -3,7 +3,7 @@
 > Quand une décision touche une tâche de `ROADMAP.md`, la tâche **renvoie** vers la décision au lieu de la recopier.
 
 ## 2026-12-13
-- **M0.4, client API** : décisions D1 à D4 du brief `missions/M0.4/brief.md`. Cache des réponses d'API dans `data/cache/api/` (ni `data/raw/` ni `data/processed/`), zone de `ingenieur-donnees` ; un fichier par requête, toutes pages réunies ; réutilisé sans limite de durée sauf /v2/status (jamais en cache), rafraîchissement possible ; choix SDK ou `httpx` fait avec l'utilisateur après inspection du SDK (point d'arrêt de l'étape 2).
+- **M0.4, client API** : décisions D1 à D4 du brief `journal/missions/M0.4/brief.md`. Cache des réponses d'API dans `data/cache/api/` (ni `data/raw/` ni `data/processed/`), zone de `ingenieur-donnees` ; un fichier par requête, toutes pages réunies ; réutilisé sans limite de durée sauf /v2/status (jamais en cache), rafraîchissement possible ; choix SDK ou `httpx` fait avec l'utilisateur après inspection du SDK (point d'arrêt de l'étape 2).
 - **M0.4, choix du client** : `httpx` pour la Data API v2 (raisons : `docs/ressources.md`). Le SDK `polymarket-client` reste une dépendance (Gamma, carnet d'ordres, temps réel en P4, ordres en P5), sans l'option `[quant]`, qui n'installe rien (retrait dans M1.6).
 - **M0.4, relecture** : point 7 (horloge monotone du limiteur) corrigé dans M1.6 ; point 6 (doublons possibles de clé de cache) accepté tel quel.
 
