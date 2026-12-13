@@ -5,6 +5,8 @@
 ## 2026-12-11
 - **M0.3, contrats de données** : décisions D1 à D5 du brief `missions/M0.3/brief.md` (formats dans le seul `docs/contrats.toml` ; trades suspects ordre par ordre, un score = une valeur de `methode` ; rangement dans le dossier du producteur ; empreinte SHA-256 des entrées ; fichiers `mo_*` migrés dans M1.2).
 - **Lecture entre rôles** : un agent lit directement le fichier produit par un autre, sans copie.
+- **Identifiant d'un fichier sous contrat** : version du code = dernier commit touchant `src/` ou `docs/contrats.toml` (et non le dernier commit du projet) ; un fichier écrit avec du code non propre n'est jamais repris.
+- **`id_trade`** = (`transaction_hash`, `log_index`), sans solution de repli (détail : `docs/contrats.toml`, contrat `fills`).
 
 ## 2026-12-10
 - **M0.2** : fiches de rôle seulement pour les rôles des prochaines missions (liste : `docs/architecture.md`) ; zones dans un fichier unique lu par le hook ; tests du relecteur séparés de ceux des ingénieurs.

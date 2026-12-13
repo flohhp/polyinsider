@@ -68,7 +68,7 @@ Une fiche `.claude/agents/<nom>.md` par rôle, écrite quand la première missio
 Rôles sans fiche pour l'instant : archiviste, 1b, 1d, 1e, 1f, thèmes 2 et 3.
 
 ## Échanges de données entre thèmes
-Format des fichiers échangés : contrats de données (M0.3).
+Formats : `docs/contrats.toml` (contrats `fills`, `marches`, `paires_suspectes`, `trades_suspects`, et `gains_copie` en esquisse) ; écriture et lecture par `src/polyinsider/contrats.py`.
 - 1c → 2a : les trades suspects.
 - 2d → 1d : le gain de copie de chaque trade, pour juger les signaux.
 - 2d → 3b : le gain net attendu, pour les backtests.
@@ -114,7 +114,7 @@ Intitulé, statut et dépendances : `ROADMAP.md`, section 2.
 | 2. Un fichier, un rédacteur, garanti par un hook | `docs/proprietaires.md`, `.claude/hooks/proprietaire.py` |
 | 3. Mémoire commune écrite par le chef de projet seul | `CLAUDE.md` (« Comment on travaille ») |
 | 4. Source et statut de chaque fait (hypothèse, vérifié, décidé) | source : `.claude/rules/signaux.md` ; statut : à mettre en place |
-| 5. Contrats de données entre thèmes | M0.3 |
+| 5. Contrats de données entre thèmes | `docs/contrats.toml`, `src/polyinsider/contrats.py` |
 | 6. Brief de mission type | skill `brief-de-mission` |
 | 7. Mémoire propre à chaque rôle | `.claude/agent-memory/<rôle>/` (clé `memory` des fiches) |
 | 8. Consolidation hebdomadaire | M9.1 |

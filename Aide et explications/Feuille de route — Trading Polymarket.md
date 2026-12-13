@@ -30,7 +30,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 
 ## Où on en est
 
-**Prochaine étape** : M0.3 (contrats de données), brief validé, à lancer dans Claude Code. Ensuite l'échantillon de test réservé (M0.5) et le recensement des méthodes statistiques dans les papiers (M1.1).
+**Prochaine étape** : ta validation de M0.3 (contrats de données). Ensuite l'échantillon de test réservé (M0.5) et le recensement des méthodes statistiques dans les papiers (M1.1).
 
 ### P0 — Outils
 
@@ -41,6 +41,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - ✅ Feuilles de route créées (cette version + `ROADMAP.md`) et règles de mise à jour partagées.
 - ✅ Projet rangé en dossiers (`data/raw`, `data/processed`, `notebooks/`, `src/`, `tests/`, `reports/`) ; les données et les secrets sont exclus de GitHub.
 - ✅ M0.2 : fiches de rôle de 5 agents (ingénieur données, ingénieur signaux, relecteur, auditeur de backtest, bibliographe signaux), chacun limité à sa zone, et contrôle Git en fin de session.
+- ✅ (à valider) M0.3 : chaque fichier de données échangé entre agents a un format fixe, décrit dans un seul fichier (`docs/contrats.toml`), et une fiche d'identité qui dit d'où il vient. Un calcul déjà fait est retrouvé au lieu d'être refait. Premier fichier produit : la liste des marchés.
 - ✅ Premier envoi sur GitHub : dépôt privé https://github.com/flohhp/polyinsider
 - ⏳ Petit module pour interroger l'API (avec mémoire cache et gestion des limites).
 - 🔄 **Essai du multi-agents** (plusieurs agents Claude qui travaillent ensemble). On peut revenir en arrière à tout moment :
@@ -122,6 +123,8 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - Jamais de clé privée dans le code ni sur GitHub.
 
 ## Journal
+
+- **11 déc. 2026** — ✅ (à valider) M0.3 est terminée et fusionnée dans `main`. Les formats des fichiers échangés sont fixés, et le petit module qui les applique est testé et relu deux fois. Sur la vraie liste des marchés, le fichier est produit en 8 s, puis retrouvé en moins de 2 s sans recalcul. Un ordre est maintenant identifié par sa transaction et son numéro d'événement sur la blockchain (`transaction_hash`, `log_index`). Découverte : 15 % des marchés fermés (102 836) ne sont pas comptés comme « résolus » par le code de Mitts & Ofir (bug B1), dont plus de 35 000 qui ont très probablement un vrai gagnant. Ce sera la première correction de M1.2.
 
 - **11 déc. 2026** — ✅ Tu as validé le brief de M0.3 (contrats de données), transmis au coordinateur : `missions/M0.3/brief.md`. Les agents se lisent directement leurs fichiers, sans copie ; chaque nouveau score sera une nouvelle « méthode » dans le même fichier. Un fichier unique fixera le format de chaque fichier de données échangé entre agents, et un petit module retrouvera un calcul déjà fait grâce à l'empreinte de ses entrées, au lieu de le refaire.
 

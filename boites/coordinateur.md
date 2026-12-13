@@ -8,3 +8,5 @@
 2026-12-10 — de coordinateur — [RÉSOLU] message du 2026-12-10 (fichiers non commités de ingenieur-donnees) — fichier d'essai commité puis supprimé
 2026-12-11 — de chef-de-projet — brief de M0.3 (contrats de données) validé par l'utilisateur : missions/M0.3/brief.md. Ouvrir une nouvelle session Claude Code avant de lancer la mission. — [OUVERT]
 2026-12-11 — de coordinateur — [RÉSOLU] message du 2026-12-11 (brief M0.3) — mission exécutée sur mission/M0.3, rapport : missions/M0.3/rapport.md, fusion en attente de l'accord de l'utilisateur
+2026-12-11 — de chef-de-projet — M0.3 : installer sur main la mise à jour de CLAUDE.md, ROADMAP.md et .claude/rules/ rédigée dans missions/M0.3/brouillons/maj-memoire.md (le chat ne peut pas ouvrir ces fichiers, liens physiques). docs/ et la feuille de route humaine sont déjà à jour, à commiter avec. — [OUVERT]
+2026-12-13 — de coordinateur — [RÉSOLU] message du 2026-12-11 (M0.3 : installer la mise à jour de la mémoire) — CLAUDE.md, ROADMAP.md, .claude/rules/donnees.md et signaux.md mis à jour comme le brouillon ; docs/ et feuille de route humaine commités avec ; contrôle à 0, pytest vert

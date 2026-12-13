@@ -7,7 +7,7 @@ L'utilisateur décide. Il ne code qu'en Python et apprend : explique brièvement
 - Depuis la France, `*.polymarket.com` est bloqué : si une requête Polymarket échoue (timeout, erreur TLS, page de blocage), demande d'abord à l'utilisateur si son VPN US est actif.
 - Lancer avec `uv run ...`, ajouter une dépendance avec `uv add ...`, jamais `pip install` ni `uv run --active` (piège Q25).
 - Aucun trading réel et aucun `SecureClient` avant la phase P5. Ne jamais écrire ni commiter de clé privée, ni dans le code, ni dans les logs, ni dans Git ; les secrets vont dans `.env`.
-- Données nettoyées : `data/processed/`, en Parquet.
+- Données nettoyées : `data/processed/`, en Parquet, écrites et lues par `polyinsider.contrats` (formats : `docs/contrats.toml`).
 - Relis un fichier juste avant de le modifier, ne l'écrase jamais depuis une version en mémoire : l'utilisateur, le chef de projet et d'autres agents l'écrivent aussi.
 - Tu n'écris que dans les zones attribuées à ton rôle, et certains fichiers sont interdits en lecture : les deux listes sont dans `docs/proprietaires.md`.
 
@@ -34,6 +34,7 @@ Chaque information a **un seul fichier de référence** (colonne de droite) ; ai
 | Objectifs, phases P0–P5, tâches et missions : statut, livrable | `ROADMAP.md` |
 | Décisions validées par l'utilisateur, organisation, vérification, budget | `docs/decisions.md` |
 | Rôles, modèles, échanges de données entre thèmes | `docs/architecture.md` |
+| Formats des fichiers de données échangés (contrats) | `docs/contrats.toml` |
 | Qui écrit où, lectures interdites | `docs/proprietaires.md` |
 | Stack, dépôt, routes et limites de l'API, papiers, jeux de données | `docs/ressources.md` |
 | Pièges connus (Q…) | `docs/pieges.md` |

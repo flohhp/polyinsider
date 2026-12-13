@@ -1,6 +1,6 @@
 # ROADMAP.md — objectifs, phases, tâches et missions
 
-> Niveau 3. Dernière mise à jour : 2026-12-11 (M0.2 validée).
+> Niveau 3. Dernière mise à jour : 2026-12-11 (M0.3 terminée).
 > Statut d'une **tâche** (P…, section 3) : `[A FAIRE]` `[EN COURS]` `[FAIT]` `[REPORTE]` `[ECHEC]` `[BLOQUE]` `[ABANDONNE]`.
 > Statut d'une **mission** (M…, section 2) : Proposée · À faire · En cours · Fait, à valider · Fait ✔ (validée par l'utilisateur) · Reporté · Abandonné.
 > Mission **critique** = importance « Critique » dans le tableau de la section 2 (sa fusion dans `main` demande en plus l'accord de l'utilisateur).
@@ -42,7 +42,7 @@ Vue d'ensemble pour l'utilisateur : tableau blanc https://claude.ai/artifact/T5e
 | M0.1 | Restructurer la mémoire (CLAUDE.md court, règles par dossier, carte de propriété, hook de zone générique) | — | Critique | M0.7 | Fait ✔ |
 | M0.1b | Fiabiliser la mémoire (principes : `docs/decisions.md`, 2026-12-05) | — | Critique | M0.1 | Fait ✔ |
 | M0.2 | Fiches de rôle avec leur hook de zone, routine et hook de fin de session Git | P0.6 | Critique | M0.1b | Fait ✔ |
-| M0.3 | Contrats de données entre thèmes (formats, hash des entrées) | — | Critique | M0.1 | À faire |
+| M0.3 | Contrats de données entre thèmes (formats, hash des entrées) | — | Critique | M0.1 | Fait, à valider (`docs/contrats.toml`, `src/polyinsider/contrats.py`) |
 | M0.4 | Client API avec cache | P0.8 | Importante | — | À faire |
 | M0.5 | Isoler l'échantillon de test réservé à l'auditeur de backtest | — | Critique | M0.1 | À faire |
 | M1.1 | Recenser les méthodes statistiques de détection dans tous les papiers. Livrable : `reports/M1_1_methodes.md` | P1.1 | Critique | — | À faire |
@@ -97,12 +97,12 @@ Tâches sans mission pour l'instant : P3.1 et P5.
   - Iran : frappes US de juin 2025 et frappes US–Israël de février 2026 (marchés militaires ; cas central du rapport ACDC, section « Case Study: US Strike on Iran »).
   - Axiom / enquête ZachXBT (février 2026) : ~8 wallets ayant gagné >1,2 M$, nombreux wallets n'ayant tradé que ce marché.
   - Optionnel : cas Gannon Van Dyke (militaire inculpé, raid Venezuela) — noter qu'ACDC indique qu'il n'est PAS un Orca (positions construites progressivement) → bon test de faux négatif.
-- `P1.4` [EN COURS] = **M1.2**. **Implémenter les 5 signaux de Mitts & Ofir** et les tester. Code, résultats, bugs connus, écart reporté : `docs/signaux-mitts-ofir.md`.
+- `P1.4` [EN COURS] = **M1.2**. **Implémenter les 5 signaux de Mitts & Ofir** et les tester. Code, résultats, bugs connus, écart reporté : `docs/signaux-mitts-ofir.md`. Sorties à passer sous contrat (`fills`, `paires_suspectes`) dans M1.2 ; bugs B1 et B5 en priorité (`docs/signaux-mitts-ofir.md`).
 - `P1.5` [A FAIRE] = **M1.3**. **Implémenter le filtre Orca d'ACDC** dans `src/polyinsider/signals/orca.py` (à créer).
 - `P1.6` [A FAIRE] = partie de **M1.4**. **Validation** : les signaux de P1.4 et P1.5 retrouvent-ils les wallets Maduro, Iran, Axiom ? Livrable : `reports/P1_6_validation.md` (rang de chaque cas connu dans le score, faux positifs évidents, cas manqués et pourquoi). Comparer aussi les modèles `notre_choix` et `article` de Mitts & Ofir. Critère de succès : les cas connus sont dans le top des paires suspectes de leur marché (taille du top à fixer dans le brief de M1.4). Vérification : règle « Vérification » de `docs/decisions.md` (résultats chiffrés).
 
 ### P2 — Mesurer la copiabilité (critère central)
-- `P2.1` [A FAIRE] = **M2.1**. Pour chaque trade suspect : trajectoire du prix à +1 min, +5 min, +15 min, +1 h, +6 h, +24 h, puis jusqu'à la résolution. Utiliser les trades individuels (voir Q9 dans `docs/pieges.md`).
+- `P2.1` [A FAIRE] = **M2.1**. Pour chaque trade suspect : trajectoire du prix à +1 min, +5 min, +15 min, +1 h, +6 h, +24 h, puis jusqu'à la résolution. Utiliser les trades individuels (voir Q9 dans `docs/pieges.md`). Entrée : contrat `trades_suspects` ; sortie : contrat `gains_copie`, à figer dans le brief de M2.1.
 - `P2.2` [A FAIRE] = **M2.3**. Estimer le prix réellement obtenable par un copieur : profondeur du carnet / taille disponible, frais taker, glissement, délai de réaction.
 - `P2.3` [A FAIRE] = **M2.4**. Identifier les copieurs existants (bots, baleines) qui suivent les trades suspects : délai moyen, volume. Reprendre la méthodologie ACDC.
 - `P2.4` [A FAIRE] = **M2.5**. Conclusion go / no-go selon le critère validé (`docs/decisions.md`, « Go / no-go de la phase P2 »). Livrable : `reports/P2_copiabilite.md`.

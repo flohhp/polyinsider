@@ -29,10 +29,10 @@
 - z négatifs ramenés à 0 ou non (le score minimum publié, 40,0 = 20 × 2, le suggère).
 
 ## Bugs connus (relevés le 2026-12-02 par les relecteurs, non corrigés)
-- B1. Un marché n'est « résolu » que s'il est fermé avec des prix finaux exactement 0 / 1 (`mitts_ofir.py:196-198`) ; sinon profit vide et z_profit = 0.
+- B1. Un marché n'est « résolu » que s'il est fermé avec des prix finaux exactement 0 / 1 (`mitts_ofir.py:196-198`) ; sinon profit vide et z_profit = 0. Ampleur (rapport M0.3) : 102 836 marchés fermés sur 684 077, dont 32 071 à 0,5 / 0,5 et plus de 35 000 à 0,0005 / 0,9995 ou l'inverse, sans doute réellement tranchés.
 - B2. **« Bug σ nul »** : les z vides (écart-type nul, σ = 0) sont éliminés sans avertissement (`:318-322`) ; de plus, le filtre z > 2 est appliqué avant l'écrêtage (`:357`). À corriger dans M1.2.
 - B3. Le volume de 10 000 $ est le volume d'achat par issue (`:257-261`) ; la fenêtre « tardive » est de 48 h avant le dernier trade du marché, pas avant l'annonce (`:219-228`), voir Q12.
 - B4. Le nombre d'acheteurs est compté avant le filtre des 500 $.
-- B5. `mo_fills_agreges.parquet` n'est jamais recalculé si la période ou la source change (`:148`).
+- B5. `mo_fills_agreges.parquet` n'est jamais recalculé si la période ou la source change (`:148`). Correction en M1.2 : passer par `trouver` de `polyinsider.contrats` et produire les contrats `fills` et `paires_suspectes` ; ce fichier n'a ni `transaction_hash` ni `log_index`, il sera régénéré.
 - B6. Le résumé final (`:366-393`) lit `answer1` / `answer2`, absentes des données de test.
 - Tests manquants, par priorité : résolution (NON gagnant, 0,5 / 0,5, marché non fermé) ; filtre z (σ nul, ordre filtre → écrêtage avec le vrai seuil) ; seuils à leur valeur exacte. Les tests du score refont la formule du code : une mauvaise lecture de la note 355 passerait inaperçue.

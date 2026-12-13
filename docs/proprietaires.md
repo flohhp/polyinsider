@@ -1,5 +1,5 @@
 # Carte de propriété : qui écrit où
-> Niveau 3. Règle : un fichier, un rédacteur. Deux exceptions seulement : `missions/<ID>/suivi.md` (chaque étape est cochée par son responsable, le premier nommé sur la ligne) et `boites/` (tout le monde, en ajout seul ; format : `boites/README.md`). Tout le monde peut lire, sauf la section « Lecture interdite ». À compléter par M0.3 (contrats de données). Les zones exactes de chaque sous-agent, appliquées par le hook de zone, sont dans `.claude/zones.toml`.
+> Niveau 3. Règle : un fichier, un rédacteur. Deux exceptions seulement : `missions/<ID>/suivi.md` (chaque étape est cochée par son responsable, le premier nommé sur la ligne) et `boites/` (tout le monde, en ajout seul ; format : `boites/README.md`). Tout le monde peut lire, sauf la section « Lecture interdite ». Les zones exactes de chaque sous-agent, appliquées par le hook de zone, sont dans `.claude/zones.toml`.
 >
 > **Mémoire commune** = `CLAUDE.md`, `ROADMAP.md`, `docs/`, `journal/`, la feuille de route humaine et le contenu de `.claude/rules/` et `.claude/skills/`.
 
@@ -21,7 +21,7 @@
 | `src/polyinsider/signals/` et ses tests | ingénieur signaux |
 | `tests/relecteur/` (tests indépendants du code relu) | relecteur |
 | `src/polyinsider/*.py` (modules de premier niveau, ex. client d'API), `src/polyinsider/data/`, et leurs tests | ingénieur données |
-| `data/processed/` | le producteur désigné par le contrat de données (M0.3) |
+| `data/processed/` | le producteur désigné par le contrat du fichier (`docs/contrats.toml`) : `donnees/` → ingénieur données, `signaux/` → ingénieur signaux |
 | `data/raw/` | personne (lecture seule) |
 | `reports/` (livrables des missions : analyses, tableaux, figures ; le compte rendu de la mission, lui, va dans `missions/<ID>/rapport*.md`) | l'exécutant de la mission ; un fichier par livrable, nommé comme dans `ROADMAP.md` |
 | `boites/` | exception : voir en-tête |
