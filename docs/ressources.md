@@ -9,18 +9,23 @@
 | Langage | Python 3.12 (`.python-version`, `requires-python >=3.12`) |
 | Environnement | `uv` (venv `.venv`) |
 | Paquet du projet | `src/polyinsider/` (le nom `polymarket` est déjà pris par le SDK) |
-| Données Polymarket | SDK `polymarket-client[quant]` (principal) + `httpx` vers la Data API v2 (routes non couvertes par le SDK) |
+| Données Polymarket | Data API v2 : client maison `polyinsider.api` (`httpx`). SDK `polymarket-client` gardé pour Gamma, le carnet d'ordres et le temps réel (P4, P5) |
 | On-chain | Jeux de données HuggingFace (section « Jeux de données ») ; Dune (SQL) pour vérifier ; Goldsky / subgraph seulement si nécessaire |
 | Stockage / analyse | Parquet + DuckDB + pandas (Polars possible, non installé) |
 | Notebooks | Jupyter (`ipykernel` en dépendance dev), pour l'exploration seulement ; la logique réutilisable va dans `src/polyinsider/` |
-| Dépendances installées | `polymarket-client[quant]`, `duckdb`, `httpx`, `pandas`, `pyarrow`, `ipykernel` (dev) |
+| Dépendances installées | `polymarket-client[quant]` (option sans effet, à retirer en M1.6), `duckdb`, `httpx`, `pandas`, `pyarrow`, `ipykernel` (dev) |
 | Versionnage | Git + GitHub, dépôt privé https://github.com/flohhp/polyinsider (branche `main`) |
 
 ## Data API v2
 - Adresse : https://data-api.polymarket.com/v2/ ; spécification : https://data-api.polymarket.com/v2/openapi.json.
 - Routes utiles : /v2/trades, /v2/activity, /v2/holders, /v2/positions, /v2/user-pnl, /v2/user-stats, /v2/leaderboard, /v2/biggest-winners, /v2/prices-history, /v2/resolutions, /v2/tokens, /v2/status.
-- Pagination par curseur : lire `pagination.next_cursor`, s'arrêter quand il vaut `null`, utiliser `has_more`.
-- Limites de débit : environ 1 000 requêtes / 10 s pour la Data API, environ 200 requêtes / 10 s pour /v2/trades. En cas d'erreur 429, attendre la durée indiquée par l'en-tête `Retry-After`.
+- Client : `polyinsider.api` (`ClientAPI.get`), seul point d'accès à la Data API. Cache : `data/cache/api/<route>/<clé>.json.gz`, une requête (toutes pages) = un fichier, réutilisé sans limite de durée sauf /v2/status ; `rafraichir=True` ou `duree_max_s` pour retélécharger.
+- Pourquoi pas le SDK (M0.4, 2026-12-13) : il n'a ni /v2/status ni /v2/biggest-winners, appelle les anciennes routes `/trades`, `/positions`, ne gère ni curseur, ni nouvelles tentatives, ni `Retry-After`, et supprime les champs inconnus.
+- Réponses paginées : `{data, pagination{limit, offset, has_more, next_cursor}}`. Pagination par curseur seulement (piège Q29).
+- Erreurs : JSON `{error, code, retryable, trace_id}` ; `Retry-After` en secondes sur 429 et 503.
+- Limites de débit : la spécification n'en donne aucune. Le client s'impose 800 requêtes / 10 s, et 160 / 10 s pour /v2/trades (chiffres non vérifiés) ; le vrai garde-fou est `Retry-After`.
+- /v2/biggest-winners : `time_period` (`day` par défaut, `week`, `month`, `all`), `category`, `limit` ≤ 1000 ; 100 lignes par page ; `user_id` = adresse complète. Limites : piège Q30.
+- Autres routes de la spécification : /v2/activity/combos, /v2/approvals, /v2/oi, /v2/value… (copie locale : `data/cache/api/openapi.json`).
 - Documentation Polymarket complète (index pour LLM) : https://docs.polymarket.com/llms.txt.
 
 ## Autres API et flux Polymarket

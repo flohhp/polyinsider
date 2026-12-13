@@ -1,6 +1,6 @@
 # ROADMAP.md — objectifs, phases, tâches et missions
 
-> Niveau 3. Dernière mise à jour : 2026-12-13 (M0.3 validée).
+> Niveau 3. Dernière mise à jour : 2026-12-13 (M0.4 terminée).
 > Statut d'une **tâche** (P…, section 3) : `[A FAIRE]` `[EN COURS]` `[FAIT]` `[REPORTE]` `[ECHEC]` `[BLOQUE]` `[ABANDONNE]`.
 > Statut d'une **mission** (M…, section 2) : Proposée · À faire · En cours · Fait, à valider · Fait ✔ (validée par l'utilisateur) · Reporté · Abandonné.
 > Mission **critique** = importance « Critique » dans le tableau de la section 2 (sa fusion dans `main` demande en plus l'accord de l'utilisateur).
@@ -43,7 +43,7 @@ Vue d'ensemble pour l'utilisateur : tableau blanc https://claude.ai/artifact/T5e
 | M0.1b | Fiabiliser la mémoire (principes : `docs/decisions.md`, 2026-12-05) | — | Critique | M0.1 | Fait ✔ |
 | M0.2 | Fiches de rôle avec leur hook de zone, routine et hook de fin de session Git | P0.6 | Critique | M0.1b | Fait ✔ |
 | M0.3 | Contrats de données entre thèmes (formats, hash des entrées) | — | Critique | M0.1 | Fait ✔ (`docs/contrats.toml`, `src/polyinsider/contrats.py`) |
-| M0.4 | Client API avec cache | P0.8 | Importante | — | À faire |
+| M0.4 | Client API avec cache | P0.8 | Importante | — | Fait, à valider (`src/polyinsider/api.py`) |
 | M0.5 | Isoler l'échantillon de test réservé à l'auditeur de backtest | — | Critique | M0.1 | À faire |
 | M1.1 | Recenser les méthodes statistiques de détection dans tous les papiers. Livrable : `reports/M1_1_methodes.md` | P1.1 | Critique | — | À faire |
 | M1.1b | Chercher de nouveaux papiers | — | Importante | M1.1 | À faire |
@@ -86,13 +86,13 @@ Tâches sans mission pour l'instant : P3.1 et P5.
 - `P0.6` [FAIT] = **M0.2** (redéfinie le 2026-12-04), 2026-12-10, rapport `journal/missions/M0.2/rapport.md` : écrire les fiches de rôle `.claude/agents/` selon l'architecture multi-agents (rôles, modèles, outils, hook de zone), plus la routine et le hook de fin de session Git.
 - `P0.7` [FAIT] Premier commit Git et dépôt GitHub privé (`docs/ressources.md`). 2026-11-30.
 - `P0.9` [EN COURS] **Passage au multi-agents.** 2026-12-04 : adopté comme nouvelle direction (M0.7, fusion dans `main`). Missions en cours : tableau de la section 2. Historique de l'essai : `journal/2026-12.md`.
-- `P0.8` [A FAIRE] = **M0.4**. Module `src/polyinsider/api.py` (à créer) : client Data API v2 minimal avec cache disque, gestion `429`, pagination par curseur. Test : récupérer /v2/status et /v2/biggest-winners.
+- `P0.8` [FAIT] = **M0.4**, 2026-12-13, rapport `missions/M0.4/rapport.md` : client Data API v2 `src/polyinsider/api.py` (`httpx`, cache disque, `429`, curseur). Usage et limites : `docs/ressources.md` (« Data API v2 »).
 
 ### P1 — Reproduire la littérature (court terme, priorité actuelle)
 - `P1.1` [A FAIRE] = **M1.1** (reformulée le 2026-12-04) : **recenser, dans tous les papiers du dossier, les méthodes statistiques** qui permettent de signaler un trade potentiellement informé (pas seulement des seuils). Pour chaque méthode : statistique utilisée, unité étudiée (trade, portefeuille, paire), données nécessaires, validation faite par les auteurs, utilisable en temps réel ou non, page source (`papiers scientifiques/<fichier>.pdf p.X`). Livrable et missions qui suivent : tableau de la section 2.
-- `P1.2` [A FAIRE] = partie de **M1.6**. **Données**. Vérifier si le dataset Polymarket-v1 (`https://huggingface.co/datasets/TimeSeventeen/Polymarket-v1`) est téléchargeable, sa taille, son schéma, sa licence. Statut connu : existence confirmée (papier publié juin 2026). Si inexploitable → Data API v2 via VPN.
+- `P1.2` [A FAIRE] = partie de **M1.6**. **Données**. Vérifier si le dataset Polymarket-v1 (`https://huggingface.co/datasets/TimeSeventeen/Polymarket-v1`) est téléchargeable, sa taille, son schéma, sa licence. Statut connu : existence confirmée (papier publié juin 2026). Si inexploitable → Data API v2 via VPN. À inclure dans le brief de M1.6 : point 7 de la relecture de M0.4 (horloge monotone du limiteur, `missions/M0.4/relecture.md`), retrait de l'option `[quant]` (`docs/decisions.md`, 2026-12-13), réglages par défaut de /v2/trades (piège Q28).
   - Couverture du dataset : `docs/ressources.md`.
-- `P1.3` [A FAIRE] = partie de **M1.4**. **Constituer le jeu de cas connus (vérité terrain)**. Pour chacun : marché(s), `condition_id`, adresses complètes des wallets, dates, montants. Livrable : `data/processed/known_cases.csv` + sources.
+- `P1.3` [A FAIRE] = partie de **M1.4**. **Constituer le jeu de cas connus (vérité terrain)**. Pour chacun : marché(s), `condition_id`, adresses complètes des wallets, dates, montants. Livrable : `data/processed/known_cases.csv` + sources. Adresses des wallets : /v2/trades filtrée sur le marché (/v2/biggest-winners ne convient pas, piège Q30).
   - Maduro (capture, 2–3 janvier 2026) : 3 wallets signalés par Lookonchain, dont un préfixé `0x31a5` (~34 k$ misés → ~410 k$ de gain) et un préfixé `0xa72D` (~5,8 k$ → ~75 k$). **Adresses complètes à retrouver.** Wallets créés et financés quelques jours avant.
   - Iran : frappes US de juin 2025 et frappes US–Israël de février 2026 (marchés militaires ; cas central du rapport ACDC, section « Case Study: US Strike on Iran »).
   - Axiom / enquête ZachXBT (février 2026) : ~8 wallets ayant gagné >1,2 M$, nombreux wallets n'ayant tradé que ce marché.

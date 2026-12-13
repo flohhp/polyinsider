@@ -44,3 +44,4 @@ Chaque information a **un seul fichier de référence** (colonne de droite) ; ai
 ## Commandes
 - Tests : `uv run pytest`
 - Signaux Mitts & Ofir : `uv run python -m polyinsider.signals.mitts_ofir` (options : `docs/signaux-mitts-ofir.md`)
+- Client API (VPN US) : `uv run python -m polyinsider.api` (statut de l'API et premiers gagnants)

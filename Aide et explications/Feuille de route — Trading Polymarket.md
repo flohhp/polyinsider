@@ -43,7 +43,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 - ✅ M0.2 : fiches de rôle de 5 agents (ingénieur données, ingénieur signaux, relecteur, auditeur de backtest, bibliographe signaux), chacun limité à sa zone, et contrôle Git en fin de session.
 - ✅ M0.3 : chaque fichier de données échangé entre agents a un format fixe, décrit dans un seul fichier (`docs/contrats.toml`), et une fiche d'identité qui dit d'où il vient. Un calcul déjà fait est retrouvé au lieu d'être refait. Premier fichier produit : la liste des marchés.
 - ✅ Premier envoi sur GitHub : dépôt privé https://github.com/flohhp/polyinsider
-- ⏳ Petit module pour interroger l'API (avec mémoire cache et gestion des limites).
+- ✅ M0.4 (à valider) : petit module pour interroger l'API de Polymarket (`src/polyinsider/api.py`). Il garde chaque réponse sur le disque (`data/cache/api/`) pour ne jamais refaire la même requête, ralentit tout seul quand l'API le demande et prévient si le VPN est coupé. Écrit avec `httpx` plutôt qu'avec le SDK Polymarket, qui ne connaît pas les routes récentes de l'API ; le SDK reste installé pour le temps réel (P4).
 - 🔄 **Essai du multi-agents** (plusieurs agents Claude qui travaillent ensemble). On peut revenir en arrière à tout moment :
   - deux sauvegardes de l'état d'avant : l'étiquette Git `avant-multi-agents` (envoyée sur GitHub ✅) et un fichier zip dans `_sauvegardes/` ;
   - tout l'essai se fait sur une branche à part, `essai-multi-agents` (créée ✅). Si l'essai ne te plaît pas, tu reviens sur `main` et tout redevient comme avant ;
@@ -55,9 +55,9 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire · ❌ échec · ⛔ bloqu�
 ### P1 — Reproduire la recherche (priorité actuelle)
 
 1. ⏳ **Lecture ciblée (1 à 2 jours)** : lire Mitts & Ofir et le rapport ACDC en entier pour récupérer les seuils exacts, qui manquent dans les résumés. Les deux PDF sont dans `papiers scientifiques/`. Claude Code peut faire une première extraction des seuils pour toi.
-2. ⏳ **Données** : vérifier si la base Polymarket-v1 est téléchargeable (elle est publiée sur HuggingFace, mais il reste à voir sa taille et son format). Sinon, passer par l'API data via le VPN. Commencer petit : 5 à 10 marchés contenant les cas connus. Attention, cette base s'arrête en avril 2026.
+2. ⏳ **Données** : vérifier si la base Polymarket-v1 est téléchargeable (elle est publiée sur HuggingFace, mais il reste à voir sa taille et son format). Sinon, passer par l'API data via le VPN. Commencer petit : 5 à 10 marchés contenant les cas connus. Attention, cette base s'arrête en avril 2026. Pour l'API, attention aux réglages par défaut de la route des trades : elle ne montre que le côté « preneur » et cache les très petits montants.
 3. ⏳ **Rassembler les cas connus** (adresses complètes, marchés, dates) :
-   - les 3 portefeuilles Maduro (janvier 2026, ~630 k$ de gains, créés quelques jours avant) ;
+   - les 3 portefeuilles Maduro (janvier 2026, ~630 k$ de gains, créés quelques jours avant) ; leurs adresses se chercheront dans les trades du marché, le classement des « plus gros gagnants » de l'API ne remontant pas si loin ;
    - les paris sur les frappes contre l'Iran (juin 2025 et février 2026) ;
    - les portefeuilles Axiom / ZachXBT (février 2026, >1,2 M$).
 4. 🔄 **Recoder en Python** les 5 signaux de Mitts & Ofir et le filtre Orca d'ACDC.
