@@ -16,6 +16,7 @@ zones = [
   "tests/test_donnees_*.py",
   "tests/test_api*.py",
   "data/processed/donnees/**",
+  "data/cache/**",
   "reports/**",
   ".claude/agent-memory/ingenieur-donnees/**",
 ]

@@ -83,7 +83,7 @@ Tâches sans mission pour l'instant : P3.1 et P5.
 - `P0.3` [FAIT] Dépendances installées (liste : `docs/ressources.md`).
 - `P0.4` [FAIT] Accès aux API Polymarket vérifié via VPN US (routes `/v2/...` OK).
 - `P0.5` [FAIT] Arborescence créée : `data/raw/`, `data/processed/`, `notebooks/`, `src/polyinsider/`, `tests/`, `reports/` (fichiers `.gitkeep` pour que Git suive les dossiers vides). `data/` et `.env` ajoutés au `.gitignore`. 2026-11-30.
-- `P0.6` [FAIT] = **M0.2** (redéfinie le 2026-12-04), 2026-12-10, rapport `missions/M0.2/rapport.md` : écrire les fiches de rôle `.claude/agents/` selon l'architecture multi-agents (rôles, modèles, outils, hook de zone), plus la routine et le hook de fin de session Git.
+- `P0.6` [FAIT] = **M0.2** (redéfinie le 2026-12-04), 2026-12-10, rapport `journal/missions/M0.2/rapport.md` : écrire les fiches de rôle `.claude/agents/` selon l'architecture multi-agents (rôles, modèles, outils, hook de zone), plus la routine et le hook de fin de session Git.
 - `P0.7` [FAIT] Premier commit Git et dépôt GitHub privé (`docs/ressources.md`). 2026-11-30.
 - `P0.9` [EN COURS] **Passage au multi-agents.** 2026-12-04 : adopté comme nouvelle direction (M0.7, fusion dans `main`). Missions en cours : tableau de la section 2. Historique de l'essai : `journal/2026-12.md`.
 - `P0.8` [A FAIRE] = **M0.4**. Module `src/polyinsider/api.py` (à créer) : client Data API v2 minimal avec cache disque, gestion `429`, pagination par curseur. Test : récupérer /v2/status et /v2/biggest-winners.
