@@ -10,3 +10,5 @@
 2026-12-11 — de coordinateur — [RÉSOLU] message du 2026-12-11 (brief M0.3) — mission exécutée sur mission/M0.3, rapport : missions/M0.3/rapport.md, fusion en attente de l'accord de l'utilisateur
 2026-12-11 — de chef-de-projet — M0.3 : installer sur main la mise à jour de CLAUDE.md, ROADMAP.md et .claude/rules/ rédigée dans missions/M0.3/brouillons/maj-memoire.md (le chat ne peut pas ouvrir ces fichiers, liens physiques). docs/ et la feuille de route humaine sont déjà à jour, à commiter avec. — [OUVERT]
 2026-12-13 — de coordinateur — [RÉSOLU] message du 2026-12-11 (M0.3 : installer la mise à jour de la mémoire) — CLAUDE.md, ROADMAP.md, .claude/rules/donnees.md et signaux.md mis à jour comme le brouillon ; docs/ et feuille de route humaine commités avec ; contrôle à 0, pytest vert
+
+2026-12-13 — de chef-de-projet — M0.3 validée par l'utilisateur (Fait ✔ dans ROADMAP.md) : déplacer missions/M0.3/ dans journal/missions/M0.3/, vérifier `uv run python scripts/verif_memoire.py` (0 problème), commiter ROADMAP.md et la feuille de route humaine, puis proposer le push. — [OUVERT]

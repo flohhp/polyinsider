@@ -2,6 +2,9 @@
 > Niveau 3. Uniquement des décisions validées par l'utilisateur, datées, les plus récentes en haut. Le détail des discussions est sur le tableau blanc (https://claude.ai/artifact/T5e7c6gnz5LDs3MtfX2SSn) et dans `journal/`.
 > Quand une décision touche une tâche de `ROADMAP.md`, la tâche **renvoie** vers la décision au lieu de la recopier.
 
+## 2026-12-13
+- **M0.4, client API** : décisions D1 à D4 du brief `missions/M0.4/brief.md`. Cache des réponses d'API dans `data/cache/api/` (ni `data/raw/` ni `data/processed/`), zone de `ingenieur-donnees` ; un fichier par requête, toutes pages réunies ; réutilisé sans limite de durée sauf /v2/status (jamais en cache), rafraîchissement possible ; choix SDK ou `httpx` fait avec l'utilisateur après inspection du SDK (point d'arrêt de l'étape 2).
+
 ## 2026-12-11
 - **M0.3, contrats de données** : décisions D1 à D5 du brief `missions/M0.3/brief.md` (formats dans le seul `docs/contrats.toml` ; trades suspects ordre par ordre, un score = une valeur de `methode` ; rangement dans le dossier du producteur ; empreinte SHA-256 des entrées ; fichiers `mo_*` migrés dans M1.2).
 - **Lecture entre rôles** : un agent lit directement le fichier produit par un autre, sans copie.

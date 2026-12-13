@@ -1,6 +1,6 @@
 # ROADMAP.md — objectifs, phases, tâches et missions
 
-> Niveau 3. Dernière mise à jour : 2026-12-11 (M0.3 terminée).
+> Niveau 3. Dernière mise à jour : 2026-12-13 (M0.3 validée).
 > Statut d'une **tâche** (P…, section 3) : `[A FAIRE]` `[EN COURS]` `[FAIT]` `[REPORTE]` `[ECHEC]` `[BLOQUE]` `[ABANDONNE]`.
 > Statut d'une **mission** (M…, section 2) : Proposée · À faire · En cours · Fait, à valider · Fait ✔ (validée par l'utilisateur) · Reporté · Abandonné.
 > Mission **critique** = importance « Critique » dans le tableau de la section 2 (sa fusion dans `main` demande en plus l'accord de l'utilisateur).
@@ -42,7 +42,7 @@ Vue d'ensemble pour l'utilisateur : tableau blanc https://claude.ai/artifact/T5e
 | M0.1 | Restructurer la mémoire (CLAUDE.md court, règles par dossier, carte de propriété, hook de zone générique) | — | Critique | M0.7 | Fait ✔ |
 | M0.1b | Fiabiliser la mémoire (principes : `docs/decisions.md`, 2026-12-05) | — | Critique | M0.1 | Fait ✔ |
 | M0.2 | Fiches de rôle avec leur hook de zone, routine et hook de fin de session Git | P0.6 | Critique | M0.1b | Fait ✔ |
-| M0.3 | Contrats de données entre thèmes (formats, hash des entrées) | — | Critique | M0.1 | Fait, à valider (`docs/contrats.toml`, `src/polyinsider/contrats.py`) |
+| M0.3 | Contrats de données entre thèmes (formats, hash des entrées) | — | Critique | M0.1 | Fait ✔ (`docs/contrats.toml`, `src/polyinsider/contrats.py`) |
 | M0.4 | Client API avec cache | P0.8 | Importante | — | À faire |
 | M0.5 | Isoler l'échantillon de test réservé à l'auditeur de backtest | — | Critique | M0.1 | À faire |
 | M1.1 | Recenser les méthodes statistiques de détection dans tous les papiers. Livrable : `reports/M1_1_methodes.md` | P1.1 | Critique | — | À faire |

@@ -22,6 +22,7 @@
 | `tests/relecteur/` (tests indépendants du code relu) | relecteur |
 | `src/polyinsider/*.py` (modules de premier niveau, ex. client d'API), `src/polyinsider/data/`, et leurs tests | ingénieur données |
 | `data/processed/` | le producteur désigné par le contrat du fichier (`docs/contrats.toml`) : `donnees/` → ingénieur données, `signaux/` → ingénieur signaux |
+| `data/cache/` (réponses d'API mises en cache, hors contrats) | ingenieur-donnees |
 | `data/raw/` | personne (lecture seule) |
 | `reports/` (livrables des missions : analyses, tableaux, figures ; le compte rendu de la mission, lui, va dans `missions/<ID>/rapport*.md`) | l'exécutant de la mission ; un fichier par livrable, nommé comme dans `ROADMAP.md` |
 | `boites/` | exception : voir en-tête |
